@@ -26,20 +26,20 @@ Como a avaliacao inclui **arguicao oral individual** (ate 10/12/2026), a divisao
 - Implementar o pipeline de limpeza, cruzamento de tabelas, tratamento e criacao de features.
 - Definir a estrategia de particionamento cronologico (treino, validacao e teste) prevenindo *data leakage* e **versionar a camada `processed`** (snapshots `vX.Y.Z`, linhagem ligada ao `raw` de origem e `feature_schema.json`).
 
-### Integrante 3 — Experimentacao com Modelos Candidatos (Pipeline de Modelos A)
-- Definir as metricas de avaliacao adequadas ao problema (ex.: F1, ROC-AUC, PR-AUC, Recall, RMSE) e justifica-las para a arguicao.
+### Integrante 3 — Experimentacao com Modelos Candidatos via MLflow (Pipeline de Modelos A)
+- Definir as metricas de avaliacao adequadas ao problema (ex.: F1, ROC-AUC, PR-AUC, Recall ou RMSE/MAE) e justifica-las para a arguicao.
 - Construir um modelo *baseline* simples para referencia.
-- Executar experimentos sistematicos comparando pelo menos 3 a 4 familias de modelos candidatos (ex.: Regressao Logistica, Random Forest, XGBoost/LightGBM), registrando resultados de forma organizada e reprodutivel.
+- Executar experimentos sistematicos no **MLflow Tracking** comparando pelo menos 3 a 4 familias de modelos candidatos (ex.: Regressao Logistica/Ridge, Random Forest, XGBoost/LightGBM), registrando parametros, metricas e a versao DVC do dataset.
 
-### Integrante 4 — Treino do Modelo Campeao e Geracao de Binario (Pipeline de Modelos B)
-- Selecionar o modelo campeao a partir dos experimentos da Parte 3 e realizar otimizacao de hiperparametros e ajuste de limiar (*threshold*), quando aplicavel.
+### Integrante 4 — Treino do Modelo Campeao, MLflow Registry e Binario (Pipeline de Modelos B)
+- Selecionar o modelo campeao a partir das runs no **MLflow** da Parte 3 e realizar otimizacao de hiperparametros e ajuste de limiar (*threshold*), quando aplicavel.
 - Realizar analise de erros e interpretabilidade (importancia de variaveis / SHAP) para fundamentar a defesa oral.
-- Empacotar o pipeline completo (pre-processamento + modelo treinado) em um **binario serializado** (ex.: `.joblib` ou `.pkl`) com metadados de versao e contrato de entrada/saida claro para a API.
+- Registrar o modelo no **MLflow** e empacotar o pipeline completo (pre-processamento + modelo treinado) em um **binario serializado** (`artifacts/model.joblib`) com `model_metadata.json` (`mlflow_run_id`, versao DVC e contrato de entrada/saida).
 
-### Integrante 5 — Modulo de Servico (API) e Demonstracao
-- Desenvolver o servico web (ex.: FastAPI) que carrega o binario do modelo campeao e expoe endpoints de predicao e verificacao de saude (`/health`, `/predict`).
-- Implementar validacao de dados de entrada (Pydantic), tratamento de erros e testes automatizados dos endpoints.
-- Preparar a **demonstracao pratica** para o dia 10/12 (ex.: Swagger UI, colecao de requisicoes ou pequena interface cliente) e documentar como executar o projeto de ponta a ponta.
+### Integrante 5 — Modulo de Servico com FastAPI e Demonstracao
+- Desenvolver o servico web em **FastAPI** que carrega o binario do modelo campeao e expoe endpoints de predicao e verificacao de saude (`/health`, `/predict`).
+- Implementar validacao de dados de entrada (Pydantic), tratamento de erros e testes automatizados dos endpoints (`pytest` + `TestClient`).
+- Preparar a **demonstracao pratica** para o dia 10/12 (Swagger UI `/docs`, colecao de requisicoes ou pequena interface cliente) e documentar como executar o projeto de ponta a ponta.
 
 ---
 

@@ -17,7 +17,9 @@ Conforme a especificacao da disciplina, o sistema final sera composto por tres m
 
 ## Escopo Inicial e Documentacao
 
-Este repositorio contem apenas o planejamento inicial (sem implementacao de codigo nesta etapa). Problema definido pelo grupo: **Predicao de Evasao / Abandono Escolar com dados publicos do INEP**.
+Este repositorio contem apenas o planejamento inicial (sem implementacao de codigo nesta etapa).
+- **Problema definido:** Predicao de Evasao / Abandono Escolar com dados publicos do **INEP**.
+- **Stack oficial travada:** **DVC** (versionamento de dados), **MLflow** (experimentos e registro de modelos) e **FastAPI** (modulo de servico/API).
 
 - [Fontes de Dados Oficiais — INEP](docs/fontes-dados-inep.md) — links oficiais do INEP e Base dos Dados, recorte (LGPD) e politica de versionamento de dados.
 - [System Design (5 Vertentes + Versionamento)](docs/system-design.md) — arquitetura ponta a ponta para o INEP, versionamento de dados em `raw` e `processed`, contratos e fluxo paralelo.

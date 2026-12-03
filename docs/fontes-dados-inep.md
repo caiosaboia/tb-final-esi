@@ -40,15 +40,14 @@ Este documento centraliza os links oficiais e os caminhos de acesso a base de da
 
 ---
 
-## 3. Politica de Versionamento de Dados (Vertentes 1 e 2)
+## 3. Politica de Versionamento de Dados com DVC (Vertentes 1 e 2)
 
-Os arquivos pesados de dados **nao** devem ser versionados diretamente no Git (ja bloqueados no `.gitignore`). O versionamento sera controlado em duas camadas:
+Os arquivos pesados de dados **nao** devem ser versionados diretamente no Git (ja bloqueados no `.gitignore`). O versionamento sera controlado oficialmente com **DVC** em duas camadas:
 
 1. **Camada `raw` (Vertente 1 — Extracao):**
-   - Toda extracao gera uma versao imutavel (ex.: `data/raw/v1.0.0/`).
+   - Toda extracao gera uma versao imutavel em `data/raw/` rastreada por **DVC** (`dvc.yaml` + arquivos `.dvc` no Git).
    - Acompanha manifesto versionado no Git (`data/manifests/raw_v1.0.0.json`) contendo: URL/query exata de origem, data de coleta, filtros de recorte aplicados, quantidade de linhas/colunas e checksum SHA-256 dos arquivos.
-   - Integracao planejada com ferramenta de versionamento de dados (ex.: **DVC** — a confirmar com a stack da disciplina).
 
 2. **Camada `processed` (Vertente 2 — Preparacao):**
-   - Toda execucao do pipeline de limpeza, joins e feature engineering gera uma versao imutavel (ex.: `data/processed/v1.0.0/`).
+   - Toda execucao do pipeline de limpeza, joins e feature engineering gera uma versao imutavel em `data/processed/` rastreada por **DVC**.
    - Acompanha manifesto de linhagem no Git (`data/manifests/processed_v1.0.0.json`) apontando qual versao `raw` originou aquele dataset, regras de tratamento aplicadas, hashes de `train/val/test` e versao do `feature_schema.json`.
