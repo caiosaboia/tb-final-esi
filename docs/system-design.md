@@ -1,18 +1,21 @@
-# System Design — Trabalho Final (CK0444)
+# System Design — Predicao de Evasao / Abandono Escolar (INEP)
 
-Este documento define a arquitetura inicial do sistema de Machine Learning em **5 vertentes independentes**, projetadas para que os **5 integrantes** trabalhem em paralelo com fronteiras claras, contratos bem definidos e cobertura completa dos 3 modulos obrigatorios da disciplina.
+Arquitetura inicial do Trabalho Final de **Engenharia de Sistemas Inteligentes (CK0444)** estruturada em **5 vertentes independentes** para os **5 integrantes**, utilizando a base publica do **INEP** (Censo Escolar + Indicadores de Rendimento / Taxa de Abandono) com **versionamento de dados** nas camadas de extracao e preparacao.
 
-> **Nota sobre o problema:** A arquitetura abaixo e agnostica ao problema escolhido dentre as [5 propostas](propostas-problemas.md) (usando Predicao de Mudanca de Software - PMS apenas como referencia ilustrativa nos exemplos de contrato). Assim que o grupo bater o martelo na proposta, basta preencher os campos especificos dos schemas.
+> **Status atual:** Apenas planejamento e definicao de contratos. Nenhuma implementacao de codigo foi iniciada ainda.
+> **Links oficiais da base:** veja [fontes-dados-inep.md](fontes-dados-inep.md).
 
 ---
 
-## 1. Arquitetura Geral (5 Vertentes sobre os 3 Modulos)
+## 1. Arquitetura Geral (5 Vertentes + Versionamento de Dados)
 
 ```mermaid
 flowchart LR
+    SRC[("INEP / Base dos Dados\nCenso Escolar +\nTaxas de Rendimento")]
+
     subgraph M1["Modulo 1: Pipeline de Dados"]
-        V1["Vertente 1\nExtracao & Recorte\n(raw)"]
-        V2["Vertente 2\nLimpeza, Features & EDA\n(processed)"]
+        V1["Vertente 1\nExtracao, Recorte &\nVersionamento Raw"]
+        V2["Vertente 2\nLimpeza, Features, EDA &\nVersionamento Processed"]
     end
 
     subgraph M2["Modulo 2: Pipeline de Modelos"]
@@ -24,9 +27,10 @@ flowchart LR
         V5["Vertente 5\nAPI REST, Testes &\nDemonstracao"]
     end
 
-    V1 -->|"Contrato 1:\ndata/raw/*.parquet +\nracional_recorte.md"| V2
-    V2 -->|"Contrato 2:\ntrain/val/test.parquet +\nfeature_schema.json"| V3
-    V2 -->|"train/val/test.parquet"| V4
+    SRC --> V1
+    V1 -->|"Contrato 1:\nraw vX.Y.Z (DVC/manifesto) +\nracional_recorte.md"| V2
+    V2 -->|"Contrato 2:\nprocessed vX.Y.Z (DVC/manifesto) +\ntrain/val/test + feature_schema.json"| V3
+    V2 -->|"processed vX.Y.Z"| V4
     V3 -->|"Contrato 3:\nexperiment_report.json\n(modelo campeao)"| V4
     V4 -->|"Contrato 4:\nmodel.joblib +\nmodel_metadata.json"| V5
 ```
@@ -35,77 +39,81 @@ flowchart LR
 
 ## 2. Detalhamento das 5 Vertentes
 
-### Vertente 1 — Ingestao, Recorte e Carga Bruta (`src/data_ingestion/`)
+### Vertente 1 — Extracao, Recorte e Versionamento de Dados Brutos (`src/data_ingestion/`)
 - **Dono:** Integrante 1
-- **Responsabilidade:** Conectar na fonte de dados (ex.: PyDriller/Git, API GitHub ou dataset publico), aplicar o recorte temporal/estrutural definido e salvar os dados brutos de forma reprodutivel.
+- **Responsabilidade:** Extrair os dados oficiais do INEP (via download automatizado dos microdados/indicadores ou consulta SQL na Base dos Dados), aplicar o recorte geografico/temporal definido e **versionar os dados brutos (`raw`)**.
 - **Entregaveis:**
-  - Script configuravel de extracao (`extract.py` + `config.yaml`).
-  - Documento tecnico com o **racional de recorte de dados** (criterios de inclusao/exclusao, janelas temporais, justificativa para a arguicao).
-  - Artefato de saida: `data/raw/dataset_raw.parquet` (ou CSV) + log de execucao com contagem de registros.
+  - Script configuravel de extracao (`extract.py` + `config.yaml`) referenciando os links oficiais em [fontes-dados-inep.md](fontes-dados-inep.md).
+  - Documento tecnico com o **racional de recorte de dados** (justificativa da granularidade por escola devido a LGPD, recorte por UF/etapa e janela anual).
+  - **Versionamento `raw`:** snapshot imutavel `data/raw/vX.Y.Z/` rastreado por ferramenta de versionamento de dados (ex.: DVC) + manifesto versionado no Git (`data/manifests/raw_vX.Y.Z.json` com origem, filtros, contagens e SHA-256).
 
-### Vertente 2 — Limpeza, Feature Engineering, EDA e Split (`src/data_preparation/`)
+### Vertente 2 — Limpeza, Engenharia de Features, EDA e Versionamento de Dados Tratados (`src/data_preparation/`)
 - **Dono:** Integrante 2
-- **Responsabilidade:** Analisar estatisticamente os dados brutos, tratar inconsistencias, construir features e gerar os conjuntos de treino, validacao e teste sem *data leakage*.
+- **Responsabilidade:** Realizar EDA dos dados brutos do INEP, cruzar tabelas (infraestrutura escolar + taxas de rendimento/abandono), tratar nulos/outliers, criar features, gerar splits cronologicos sem *data leakage* e **versionar os dados tratados (`processed`)**.
 - **Entregaveis:**
   - Notebook/relatorio de Analise Exploratoria de Dados (EDA).
   - Pipeline deterministico de limpeza e engenharia de features (`preprocess.py`).
-  - Artefatos de saida: `data/processed/{train,val,test}.parquet` e `contracts/feature_schema.json` (nomes, tipos, faixas esperadas e descricao das features).
+  - **Versionamento `processed`:** snapshot imutavel `data/processed/vX.Y.Z/` (`train/val/test.parquet`) rastreado por versionamento de dados (ex.: DVC) + manifesto de linhagem no Git (`data/manifests/processed_vX.Y.Z.json` ligando a versao `raw` de origem aos splits gerados) + `contracts/feature_schema.json`.
 
 ### Vertente 3 — Experimentacao e Selecao de Modelos Candidatos (`src/model_experiments/`)
 - **Dono:** Integrante 3
-- **Responsabilidade:** Definir o protocolo de avaliacao (metricas primarias/secundarias, validacao cruzada/temporal), construir baseline e comparar sistematicamente modelos candidatos.
+- **Responsabilidade:** Consumir uma versao especifica de `processed` (ex.: `v1.0.0`), definir metricas adequadas ao objetivo (classificacao de alto risco ou regressao de taxa de abandono), construir baseline e comparar sistematicamente modelos candidatos.
 - **Entregaveis:**
-  - Pipeline de experimentos comparando baseline + pelo menos 3 familias de modelos (ex.: Logistic Regression, Random Forest, XGBoost/LightGBM).
-  - Relatorio consolidado (`artifacts/experiment_report.json` e tabela comparativa em Markdown) justificando objetivamente qual familia teve melhor desempenho.
+  - Protocolo de avaliacao e registro de experimentos (vinculando cada execucao a versao exata do dataset `processed`).
+  - Comparacao entre baseline e pelo menos 3 familias de modelos (ex.: Logistic/Ridge Regression, Random Forest, XGBoost, LightGBM).
+  - Relatorio consolidado (`artifacts/experiment_report.json` + resumo em Markdown) indicando o modelo campeao.
 
 ### Vertente 4 — Treino do Modelo Campeao, Otimizacao e Empacotamento (`src/model_packaging/`)
 - **Dono:** Integrante 4
-- **Responsabilidade:** Refinar o modelo vencedor (tuning de hiperparametros e calibracao/threshold), avaliar interpretabilidade/erros e gerar o binario pronto para producao.
+- **Responsabilidade:** Otimizar hiperparametros (e limiar de decisao, se classificacao) do modelo campeao, gerar analise de erros e interpretabilidade (SHAP / importancia de variaveis) e serializar o binario de producao.
 - **Entregaveis:**
-  - Script reprodutivel de treino final (`train_champion.py`) encapsulando pre-processador + modelo em um unico `Pipeline`.
-  - Analise de erros e interpretabilidade (feature importance / SHAP) para apoiar a defesa oral.
-  - Artefatos de saida: `artifacts/model.joblib` (binario serializado) + `artifacts/model_metadata.json` (versao, data de treino, metricas finais no conjunto de teste, lista ordenada de features esperadas).
+  - Script reprodutivel de treino final (`train_champion.py`) encapsulando pre-processamento + modelo em um unico `Pipeline`.
+  - Analise de erros e interpretabilidade para apoiar a arguicao oral.
+  - Artefatos versionados: `artifacts/model.joblib` + `artifacts/model_metadata.json` (versao do modelo, versao do dataset `processed` usado no treino, metricas no conjunto de teste e schema de entrada esperado).
 
-### Vertente 5 — Servico de Inferencia (API) e Demonstracao (`src/serving_api/`)
+### Vertente 5 — Modulo de Servico (API), Testes e Demonstracao (`src/serving_api/`)
 - **Dono:** Integrante 5
-- **Responsabilidade:** Encapsular o binario do modelo em uma API HTTP (ex.: FastAPI), validar requisicoes, testar contratos e preparar a demonstracao ao vivo.
+- **Responsabilidade:** Encapsular o binario do modelo em uma API REST, validar requisicoes contra o contrato de features, testar o servico e preparar a demonstracao ao vivo para o dia 10/12.
 - **Entregaveis:**
-  - API REST com endpoints:
-    - `GET /health` (status do servico e versao do modelo carregado)
-    - `POST /predict` (predicao unitaria com score/probabilidade e classe)
-    - `POST /predict/batch` (opcional, para demonstracao em lote)
-  - Validacao de entrada/saida via schemas (Pydantic) alinhados ao `feature_schema.json`.
-  - Testes automatizados de integracao (`tests/test_api.py`) + guia/cliente de demonstracao (Swagger UI, colecao HTTP ou tela simples).
+  - API REST (ex.: FastAPI) com:
+    - `GET /health` (status da API, versao do modelo e versao dos dados de treino)
+    - `POST /predict` (recebe indicadores da escola e retorna previsao de abandono / probabilidade de alto risco)
+    - `POST /predict/batch` (opcional para demonstracao com multiplas escolas)
+  - Validacao de entrada/saida (Pydantic) e testes automatizados (`tests/test_api.py`).
+  - Roteiro e cliente de demonstracao ao vivo (Swagger UI / colecao HTTP / pagina simples).
 
 ---
 
-## 3. Contratos de Interface entre Vertentes (Trabalho em Paralelo)
+## 3. Contratos e Fluxo Paralelo entre os 5 Integrantes
 
-Para que ninguem fique bloqueado esperando a etapa anterior terminar:
-
-1. **Dia 1 (Alinhamento):** O grupo escolhe o problema e define um `feature_schema.json` inicial + um pequeno arquivo de amostra (*mock*) com 20 linhas.
-2. **Desenvolvimento Paralelo:**
-   - Vertente 1 constroi a extracao real.
-   - Vertente 2 desenvolve EDA e transformacoes sobre os primeiros recortes/amostra.
-   - Vertentes 3 e 4 estruturam scripts de experimento e empacotamento usando o schema acordado.
-   - Vertente 5 desenvolve a API e a demonstracao usando um modelo *dummy* (`DummyClassifier`) serializado no mesmo formato de contrato (`model.joblib` + `model_metadata.json`).
-3. **Integracao Final (antes de 08/12):** Substituicao dos mocks pelos artefatos reais gerados de ponta a ponta.
+1. **Alinhamento inicial:** Confirmar recorte exato do INEP (ex.: escolas do Ceara/Nordeste, Ensino Medio, anos) e gerar um `feature_schema.json` + amostra mock de 20 escolas.
+2. **Execucao paralela em branches proprias:**
+   - `feat/v1-data-ingestion` (Vertente 1)
+   - `feat/v2-data-preparation` (Vertente 2)
+   - `feat/v3-model-experiments` (Vertente 3)
+   - `feat/v4-model-packaging` (Vertente 4)
+   - `feat/v5-serving-api` (Vertente 5 — pode iniciar com modelo dummy no mesmo contrato `model.joblib`)
+3. **Integracao antes de 08/12:** Rodar o pipeline completo com versoes congeladas (`raw v1.0.0` -> `processed v1.0.0` -> `model v1.0.0`) e validar na API.
 
 ---
 
-## 4. Estrutura Planejada do Repositorio (a ser criada na fase de implementacao)
+## 4. Estrutura Planejada do Repositorio (para a fase de implementacao)
 
 ```text
 tb-final-esi/
 ├── README.md
 ├── docs/
+│   ├── fontes-dados-inep.md
 │   ├── propostas-problemas.md
 │   ├── divisao-equipe.md
 │   └── system-design.md
-├── contracts/                  # Schemas acordados entre as 5 vertentes
-├── data/                       # Dados raw e processed (fora do Git)
+├── contracts/                  # feature_schema.json e contratos de API
+├── data/
+│   ├── manifests/              # Manifestos JSON de versao (rastreados no Git)
+│   ├── raw/                    # Dados brutos versionados (DVC / fora do Git)
+│   └── processed/              # Dados tratados versionados (DVC / fora do Git)
 ├── artifacts/                  # Relatorios de experimento e binario do modelo
-├── notebooks/                  # EDA e analise de erros
+├── notebooks/                  # EDA e analise de interpretabilidade
 ├── src/
 │   ├── data_ingestion/         # Vertente 1
 │   ├── data_preparation/       # Vertente 2
@@ -114,16 +122,3 @@ tb-final-esi/
 │   └── serving_api/            # Vertente 5
 └── tests/
 ```
-
----
-
-## 5. Fluxo de Trabalho no GitHub (5 Integrantes)
-
-- Branch principal protegida: `main`.
-- Uma branch por vertente/feature:
-  - `feat/v1-data-ingestion`
-  - `feat/v2-data-preparation`
-  - `feat/v3-model-experiments`
-  - `feat/v4-model-packaging`
-  - `feat/v5-serving-api`
-- Integracao via Pull Request com revisao cruzada de pelo menos 1 colega (o que tambem ajuda todos a dominarem o projeto inteiro para a arguicao oral).

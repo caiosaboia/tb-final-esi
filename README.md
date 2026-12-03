@@ -17,12 +17,13 @@ Conforme a especificacao da disciplina, o sistema final sera composto por tres m
 
 ## Escopo Inicial e Documentacao
 
-Este repositorio contem apenas o planejamento inicial (sem implementacao de codigo nesta etapa):
+Este repositorio contem apenas o planejamento inicial (sem implementacao de codigo nesta etapa). Problema definido pelo grupo: **Predicao de Evasao / Abandono Escolar com dados publicos do INEP**.
 
-- [Propostas de Problemas de Machine Learning](docs/propostas-problemas.md) — 5 opcoes avaliadas para escolha do grupo (incluindo PMS e Evasao Escolar).
-- [Pesquisa de Bases Publicas — Evasao Escolar](docs/pesquisa-evasao-escolar.md) — levantamento de bases abertas (UCI, OULAD, INEP/Base dos Dados) com comparativo e recomendacao.
+- [Fontes de Dados Oficiais — INEP](docs/fontes-dados-inep.md) — links oficiais do INEP e Base dos Dados, recorte (LGPD) e politica de versionamento de dados.
+- [System Design (5 Vertentes + Versionamento)](docs/system-design.md) — arquitetura ponta a ponta para o INEP, versionamento de dados em `raw` e `processed`, contratos e fluxo paralelo.
 - [Divisao do Trabalho em 5 Partes](docs/divisao-equipe.md) — distribuicao equilibrada para os 5 integrantes, cobrindo os 3 modulos e a preparacao para a arguicao oral.
-- [System Design (5 Vertentes)](docs/system-design.md) — arquitetura ponta a ponta, fronteiras de responsabilidade, contratos entre modulos e fluxo paralelo de desenvolvimento.
+- [Propostas de Problemas de Machine Learning](docs/propostas-problemas.md) — historico das 5 opcoes avaliadas.
+- [Pesquisa de Bases Publicas — Evasao Escolar](docs/pesquisa-evasao-escolar.md) — comparativo entre UCI, OULAD e INEP.
 
 ## Proximos Passos
 
