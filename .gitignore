@@ -12,7 +12,11 @@ env/
 .ipynb_checkpoints/
 
 # Data & Model binaries (gerenciados conforme estrategia do grupo)
-data/raw/
+data/**
+!data/**/
+!data/**/*.dvc
+!data/**/.gitignore
+!data/manifests/*.json
 data/processed/
 *.csv
 *.parquet
