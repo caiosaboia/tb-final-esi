@@ -4,7 +4,8 @@ from pathlib import Path
 from urllib.request import urlopen
 
 URL = "https://archive.ics.uci.edu/static/public/697/data.csv"
-DESTINO = Path("data/raw/data.csv")
+RAIZ_REPOSITORIO = Path(__file__).resolve().parent.parent
+DESTINO = RAIZ_REPOSITORIO / "data" / "raw" / "data.csv"
 
 
 def main():
