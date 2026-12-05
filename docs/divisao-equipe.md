@@ -17,14 +17,14 @@ Como a avaliacao inclui **arguicao oral individual** (ate 10/12/2026), a divisao
 ## Detalhamento por Integrante
 
 ### Integrante 1 — Extracao, Recorte e Versionamento de Dados Brutos (Pipeline de Dados A)
-- Definir e automatizar a coleta dos dados oficiais do **INEP** (microdados do Censo Escolar + indicadores de rendimento/abandono, ou consulta via Base dos Dados).
-- Estabelecer e documentar formalmente o **racional de recorte e selecao dos dados** (granularidade por escola devido a LGPD, recorte geografico/temporal e filtros).
-- Garantir reprodutibilidade e **versionamento da camada `raw`** (snapshots imutaveis `vX.Y.Z` via DVC/ferramenta da disciplina + manifesto no Git com origem, filtros e hash SHA-256).
+- Automatizar a coleta da base publica **UCI 697** (*Predict Students' Dropout and Academic Success*, `scripts/extract.py`) sem alteracao do arquivo bruto.
+- Estabelecer e documentar formalmente o **racional de recorte e selecao dos dados** em `docs/racional-recorte.md` (classificacao binaria `Dropout` vs `Graduate`, exclusao de `Enrolled` e remocao das 6 colunas do 2º semestre para evitar *data leakage*).
+- Garantir reprodutibilidade e **versionamento da camada `raw`** (`data/raw/data.csv.dvc` + manifesto `data/manifests/raw_v1.0.0.json` no Git com origem, filtros, contagens e hash SHA-256).
 
 ### Integrante 2 — Limpeza, Engenharia de Features, EDA e Versionamento de Dados Tratados (Pipeline de Dados B)
-- Conduzir a Analise Exploratoria de Dados (EDA): distribuicoes, correlacoes, valores ausentes, outliers e comportamento da `taxa_abandono`.
-- Implementar o pipeline de limpeza, cruzamento de tabelas, tratamento e criacao de features.
-- Definir a estrategia de particionamento cronologico (treino, validacao e teste) prevenindo *data leakage* e **versionar a camada `processed`** (snapshots `vX.Y.Z`, linhagem ligada ao `raw` de origem e `feature_schema.json`).
+- Conduzir a Analise Exploratoria de Dados (EDA): distribuicoes, correlacoes, desbalanceamento de classes (`Dropout` vs `Graduate`), valores ausentes e outliers.
+- Implementar o pipeline de limpeza, aplicacao do recorte definido na Parte 1 (30 atributos ate o 1º semestre) e engenharia de features.
+- Definir a estrategia de particionamento estratificado (treino, validacao e teste) prevenindo *data leakage* e **versionar a camada `processed`** (snapshots `vX.Y.Z`, linhagem ligada ao `raw_v1.0.0.json` e `contracts/feature_schema.json`).
 
 ### Integrante 3 — Experimentacao com Modelos Candidatos via MLflow (Pipeline de Modelos A)
 - Definir as metricas de avaliacao adequadas ao problema (ex.: F1, ROC-AUC, PR-AUC, Recall ou RMSE/MAE) e justifica-las para a arguicao.

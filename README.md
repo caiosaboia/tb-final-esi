@@ -15,20 +15,32 @@ Conforme a especificacao da disciplina, o sistema final sera composto por tres m
 2. **Modulo de Pipeline de Modelos:** experimentacao com modelos candidatos, selecao e treino do modelo campeao, e geracao do binario serializado.
 3. **Modulo de Servico:** API que encapsula o binario do modelo treinado para inferencia, acompanhada de demonstracao funcional.
 
-## Escopo Inicial e Documentacao
+## Escopo, Base Oficial e Documentacao
 
-Este repositorio contem apenas o planejamento inicial (sem implementacao de codigo nesta etapa).
-- **Problema definido:** Predicao de Evasao / Abandono Escolar com dados publicos do **INEP**.
+- **Problema definido:** Predicao de Evasao Academica no Ensino Superior (classificacao binaria `Dropout` vs `Graduate` apos o 1º semestre) com a base **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 alunos, 36 atributos + `Target`).
 - **Stack oficial travada:** **DVC** (versionamento de dados), **MLflow** (experimentos e registro de modelos) e **FastAPI** (modulo de servico/API).
 
-- [Fontes de Dados Oficiais — INEP](docs/fontes-dados-inep.md) — links oficiais do INEP e Base dos Dados, recorte (LGPD) e politica de versionamento de dados.
-- [System Design (5 Vertentes + Versionamento)](docs/system-design.md) — arquitetura ponta a ponta para o INEP, versionamento de dados em `raw` e `processed`, contratos e fluxo paralelo.
+### Como obter os dados brutos (Parte 1)
+
+```bash
+python scripts/extract.py
+python scripts/manifest.py
+```
+
+O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `raw` esta em [data/raw/data.csv.dvc](data/raw/data.csv.dvc) e [data/manifests/raw_v1.0.0.json](data/manifests/raw_v1.0.0.json).
+
+### Documentacao
+
+- [Racional de Recorte dos Dados (UCI 697)](docs/racional-recorte.md) — justificativa da base UCI 697, exclusao de `Enrolled` e remocao das 6 colunas do 2º semestre para evitar *data leakage*.
+- [System Design (5 Vertentes + Versionamento)](docs/system-design.md) — arquitetura ponta a ponta para a base UCI 697, versionamento de dados em `raw` e `processed`, contratos e fluxo paralelo.
 - [Divisao do Trabalho em 5 Partes](docs/divisao-equipe.md) — distribuicao equilibrada para os 5 integrantes, cobrindo os 3 modulos e a preparacao para a arguicao oral.
-- [Propostas de Problemas de Machine Learning](docs/propostas-problemas.md) — historico das 5 opcoes avaliadas.
 - [Pesquisa de Bases Publicas — Evasao Escolar](docs/pesquisa-evasao-escolar.md) — comparativo entre UCI, OULAD e INEP.
+- [Fontes de Dados Oficiais — INEP (historico)](docs/fontes-dados-inep.md) — levantamento anterior mantido como referencia historica.
+- [Propostas de Problemas de Machine Learning](docs/propostas-problemas.md) — historico das 5 opcoes avaliadas.
 
 ## Proximos Passos
 
-1. Escolher em grupo qual das 5 propostas de problema de ML sera adotada.
-2. Atribuir cada uma das 5 partes a um integrante e adicionar os colaboradores no repositorio.
-3. Definir a stack padrao (ex.: Python, scikit-learn/LightGBM, FastAPI) e iniciar a implementacao dos modulos.
+1. **Parte 1 (concluida):** extracao da base UCI 697 (`scripts/extract.py`), manifesto `raw_v1.0.0.json`, `.dvc` e `docs/racional-recorte.md`.
+2. **Parte 2:** EDA, limpeza/recorte (`Dropout` vs `Graduate`, 30 features sem 2º semestre), splits treino/validacao/teste e versionamento da camada `processed` via DVC + `contracts/feature_schema.json`.
+3. **Partes 3 e 4:** experimentacao no MLflow, selecao e otimizacao do modelo campeao, interpretabilidade (SHAP) e exportacao do binario (`artifacts/model.joblib`).
+4. **Parte 5:** API REST em FastAPI (`/health`, `/predict`), testes automatizados e demonstracao ate 10/12/2026.
