@@ -1,8 +1,8 @@
 # System Design — Predicao de Evasao Academica (UCI 697)
 
-Arquitetura oficial do Trabalho Final de **Engenharia de Sistemas Inteligentes (CK0444)** estruturada em **5 vertentes independentes** para os **5 integrantes**, utilizando a base publica **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 estudantes do ensino superior, 36 atributos + `Target`) com a stack travada em **DVC**, **MLflow** e **FastAPI**.
+Arquitetura oficial do Trabalho Final de **Engenharia de Sistemas Inteligentes (CK0444)** estruturada em **4 vertentes independentes** para os **4 integrantes**, utilizando a base publica **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 estudantes do ensino superior, 36 atributos + `Target`) com a stack travada em **DVC**, **MLflow** e **FastAPI**.
 
-> **Status atual:** Parte 1 concluida e integrada na `main` (`scripts/extract.py`, `scripts/manifest.py`, `data/raw/data.csv.dvc`, `data/manifests/raw_v1.0.0.json` e `docs/racional-recorte.md`).
+> **Status atual:** Parte 1 concluida na `main`; Parte 2 concluida no PR #3 (`feat/v2-data-preparation`); Partes 3 e 4 destravadas para implementacao paralela.
 > **Racional oficial de recorte:** veja [racional-recorte.md](racional-recorte.md). (O levantamento anterior do INEP em [fontes-dados-inep.md](fontes-dados-inep.md) permanece apenas como referencia historica.)
 
 ---
@@ -12,12 +12,12 @@ Arquitetura oficial do Trabalho Final de **Engenharia de Sistemas Inteligentes (
 | Camada / Responsabilidade | Ferramenta Oficial | Vertentes Envolvidas |
 |---------------------------|--------------------|----------------------|
 | Versionamento de dados e pipeline reprodutivel | **DVC** | Vertentes 1 e 2 |
-| Rastreamento de experimentos e registro de modelos | **MLflow** | Vertentes 3 e 4 |
-| Servico de inferencia (API REST + Swagger UI) | **FastAPI** | Vertente 5 |
+| Rastreamento de experimentos, registro e empacotamento de modelos | **MLflow** | Vertente 3 |
+| Servico de inferencia (API REST + Swagger UI) | **FastAPI** | Vertente 4 |
 
 ---
 
-## 2. Arquitetura Geral (5 Vertentes com DVC, MLflow e FastAPI)
+## 2. Arquitetura Geral (4 Vertentes com DVC, MLflow e FastAPI)
 
 ```mermaid
 flowchart LR
@@ -25,29 +25,27 @@ flowchart LR
 
     subgraph M1["Modulo 1: Pipeline de Dados (DVC)"]
         V1["Vertente 1\nExtracao, Recorte &\nDVC Raw"]
-        V2["Vertente 2\nLimpeza, Features, EDA &\nDVC Processed"]
+        V2["Vertente 2\nLimpeza, Splits, EDA &\nDVC Processed"]
     end
 
     subgraph M2["Modulo 2: Pipeline de Modelos (MLflow)"]
-        V3["Vertente 3\nExperimentacao &\nMLflow Tracking"]
-        V4["Vertente 4\nCampeao, MLflow Registry\n& Binario"]
+        V3["Vertente 3\nExperimentacao, Campeao,\nSHAP & Binario"]
     end
 
     subgraph M3["Modulo 3: Modulo de Servico (FastAPI)"]
-        V5["Vertente 5\nFastAPI, Testes &\nDemonstracao"]
+        V4["Vertente 4\nFastAPI, Testes &\nDemonstracao"]
     end
 
     SRC --> V1
     V1 -->|"Contrato 1 (DVC):\ndata/raw/data.csv.dvc +\nracional-recorte.md"| V2
-    V2 -->|"Contrato 2 (DVC):\ndata/processed/*.dvc +\nfeature_schema.json"| V3
-    V2 -->|"data/processed/*.dvc"| V4
-    V3 -->|"Contrato 3 (MLflow):\nruns comparativas +\nexperiment_report.json"| V4
-    V4 -->|"Contrato 4 (MLflow/Binario):\nmodel.joblib +\nmodel_metadata.json"| V5
+    V2 -->|"Contrato 2 (DVC):\ndata/processed/*.parquet +\nfeature_schema.json"| V3
+    V2 -->|"contracts/feature_schema.json"| V4
+    V3 -->|"Contrato 3 (MLflow/Binario):\nmodel.joblib +\nmodel_metadata.json"| V4
 ```
 
 ---
 
-## 3. Detalhamento das 5 Vertentes
+## 3. Detalhamento das 4 Vertentes
 
 ### Vertente 1 — Extracao, Recorte e Versionamento Raw com DVC (`scripts/` — concluida)
 - **Dono:** Integrante 1
@@ -65,45 +63,36 @@ flowchart LR
   - Pipeline deterministico de limpeza e engenharia de features (`preprocess.py`) integrado ao fluxo DVC (`dvc.yaml`).
   - **Versionamento DVC (`processed`):** `data/processed/{train,val,test}.parquet` versionados via DVC, manifesto de linhagem `data/manifests/processed_vX.Y.Z.json` (vinculando `raw_v1.0.0.json`) e contrato `contracts/feature_schema.json` com os 30 atributos de entrada.
 
-### Vertente 3 — Experimentacao e Selecao de Modelos com MLflow (`src/model_experiments/`)
+### Vertente 3 — Experimentacao, Modelo Campeao, MLflow e Geracao de Binario (`src/modeling/`)
 - **Dono:** Integrante 3
-- **Responsabilidade:** Consumir a versao congelada de `data/processed/` via DVC, definir metricas adequadas ao problema, construir baseline e comparar sistematicamente modelos candidatos usando **MLflow Tracking**.
+- **Responsabilidade:** Consumir a versao congelada de `data/processed/{train,val,test}.parquet`, comparar sistematicamente modelos candidatos no **MLflow Tracking**, otimizar hiperparametros (e limiar de decisao) do modelo campeao, gerar analise de erros e interpretabilidade (SHAP / importancia de variaveis), registrar o modelo no **MLflow** e exportar o binario serializado pronto para a API.
 - **Entregaveis:**
-  - Pipeline de experimentos logando no **MLflow** parametros, metricas, tags com o hash/versao do dataset DVC e artefatos de avaliacao (matriz de confusao / curvas ROC-PR ou residuos).
-  - Comparacao entre baseline e pelo menos 3 familias de modelos (ex.: Regressao Logistica/Ridge, Random Forest, XGBoost, LightGBM).
-  - Relatorio consolidado (`artifacts/experiment_report.json` + resumo em Markdown) indicando o modelo campeao.
+  - Pipeline de experimentos logando no **MLflow** parametros, metricas (F1, ROC-AUC, PR-AUC, Recall), tags com o hash/versao do dataset (`processed_v1.0.0.json`) e comparacao entre baseline e pelo menos 3 familias de modelos (ex.: Regressao Logistica, Random Forest, XGBoost/LightGBM).
+  - Relatorio consolidado (`artifacts/experiment_report.json` + resumo em Markdown) e analise de erros/interpretabilidade (SHAP).
+  - Script reprodutivel de treino final (`train_champion.py`) encapsulando pre-processamento + modelo em um unico `Pipeline`, gerando `artifacts/model.joblib` e `artifacts/model_metadata.json` (versao do modelo, `mlflow_run_id`, versao do dataset e schema ordenado de features).
 
-### Vertente 4 — Treino do Campeao, MLflow Registry e Geracao de Binario (`src/model_packaging/`)
+### Vertente 4 — Modulo de Servico com FastAPI, Testes e Demonstracao (`src/serving_api/`)
 - **Dono:** Integrante 4
-- **Responsabilidade:** Otimizar hiperparametros (e limiar de decisao, se classificacao) do modelo campeao, gerar analise de erros e interpretabilidade (SHAP / importancia de variaveis), registrar o modelo no **MLflow** e exportar o binario pronto para o servico.
-- **Entregaveis:**
-  - Script reprodutivel de treino final (`train_champion.py`) encapsulando pre-processamento + modelo em um unico `Pipeline`.
-  - Registro do modelo campeao no **MLflow** (com `run_id`, versao dos dados DVC e metricas finais no conjunto de teste).
-  - Artefatos de entrega para a API: `artifacts/model.joblib` + `artifacts/model_metadata.json` (versao do modelo, `mlflow_run_id`, versao do dataset DVC e schema ordenado de features).
-
-### Vertente 5 — Modulo de Servico com FastAPI, Testes e Demonstracao (`src/serving_api/`)
-- **Dono:** Integrante 5
 - **Responsabilidade:** Encapsular o binario do modelo em uma API REST com **FastAPI**, validar requisicoes com Pydantic, garantir testes automatizados e conduzir a demonstracao ao vivo no dia 10/12.
 - **Entregaveis:**
   - Servico **FastAPI** (executado com Uvicorn) expondo:
     - `GET /health` (status do servico, versao do modelo, `mlflow_run_id` e versao DVC dos dados de treino)
     - `POST /predict` (recebe o perfil do aluno ate o 1º semestre e retorna a classe prevista e a probabilidade de evasao)
     - `POST /predict/batch` (opcional para demonstracao em lote)
-  - Documentacao interativa automatica via Swagger UI (`/docs`) e validacao de contratos com Pydantic alinhada ao `feature_schema.json`.
+  - Documentacao interativa automatica via Swagger UI (`/docs`) e validacao de contratos com Pydantic alinhada ao `contracts/feature_schema.json`.
   - Testes automatizados de endpoint (`pytest` + `FastAPI TestClient`) e roteiro de demonstracao ao vivo.
 
 ---
 
-## 4. Contratos e Fluxo Paralelo entre os 5 Integrantes
+## 4. Contratos e Fluxo Paralelo entre os 4 Integrantes
 
-1. **Alinhamento inicial (concluido na Parte 1):** Base oficial travada na **UCI 697** (4.424 alunos) com recorte documentado em `docs/racional-recorte.md`; proximo passo e fechar `contracts/feature_schema.json` na Parte 2.
+1. **Alinhamento inicial (concluido nas Partes 1 e 2):** Base oficial travada na **UCI 697** (4.424 alunos), recorte em `docs/racional-recorte.md` e contrato fechado em `contracts/feature_schema.json` (PR #3).
 2. **Execucao paralela em branches proprias:**
-   - `feat/v1-data-ingestion` (Vertente 1 — DVC raw)
-   - `feat/v2-data-preparation` (Vertente 2 — DVC processed)
-   - `feat/v3-model-experiments` (Vertente 3 — MLflow Tracking)
-   - `feat/v4-model-packaging` (Vertente 4 — MLflow Registry + binario)
-   - `feat/v5-serving-api` (Vertente 5 — FastAPI com modelo dummy ate o binario real ficar pronto)
-3. **Integracao antes de 08/12:** Executar `dvc repro` -> validar runs no MLflow -> exportar binario campeao -> subir FastAPI e testar ponta a ponta.
+   - `parte1-dados-raw` (Vertente 1 — DVC raw, concluida)
+   - `feat/v2-data-preparation` (Vertente 2 — DVC processed + EDA, PR #3)
+   - `feat/v3-modeling` (Vertente 3 — MLflow Tracking + Campeao + `model.joblib`)
+   - `feat/v4-serving-api` (Vertente 4 — FastAPI com modelo dummy ate o binario real ficar pronto)
+3. **Integracao antes de 08/12:** Executar `dvc repro` -> validar runs no MLflow -> exportar `artifacts/model.joblib` -> subir FastAPI e testar ponta a ponta.
 
 ---
 
@@ -131,10 +120,8 @@ tb-final-esi/
 ├── artifacts/                  # Relatorios de experimento e binario do modelo
 ├── notebooks/                  # EDA e analise de interpretabilidade
 ├── src/
-│   ├── data_ingestion/         # Vertente 1 (INEP + DVC)
-│   ├── data_preparation/       # Vertente 2 (EDA/Features + DVC)
-│   ├── model_experiments/      # Vertente 3 (MLflow Tracking)
-│   ├── model_packaging/        # Vertente 4 (MLflow Registry + joblib)
-│   └── serving_api/            # Vertente 5 (FastAPI)
+│   ├── data_preparation/       # Vertente 2 (Limpeza, Splits Parquet, Contrato & EDA)
+│   ├── modeling/               # Vertente 3 (MLflow Tracking, Campeao, SHAP & joblib)
+│   └── serving_api/            # Vertente 4 (FastAPI + Pydantic + Demo)
 └── tests/
 ```
