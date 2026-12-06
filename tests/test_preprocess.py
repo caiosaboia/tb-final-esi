@@ -1,11 +1,15 @@
 """Testes do pipeline de preparacao de dados (Parte 2 - UCI 697)."""
 
+import base64
+import copy
 import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+from nbclient import NotebookClient
+import nbformat
 import pandas as pd
 import pytest
 import yaml
@@ -244,4 +248,95 @@ def test_dvc_yaml_prepare_stage():
         "data/manifests/processed_v1.0.0.json",
     }
     assert expected_outs.issubset(outs)
+
+
+def test_eda_notebook_valid_and_executed():
+    """C9: notebooks/01_eda_uci697.ipynb existe, e nbformat valido, executado do inicio ao fim sem erros e com tabelas/graficos."""
+    nb_path = RAIZ / "notebooks" / "01_eda_uci697.ipynb"
+    assert nb_path.exists(), f"Notebook nao encontrado em {nb_path}"
+
+    raw_json = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert isinstance(raw_json, dict) and "cells" in raw_json
+
+    nb = nbformat.read(nb_path, as_version=4)
+    nbformat.validate(nb)
+
+    code_cells = [c for c in nb.cells if c.cell_type == "code"]
+    assert len(code_cells) >= 4, "Notebook deve conter celulas de codigo cobrindo todas as secoes da EDA"
+
+    exec_counts = [c.execution_count for c in code_cells]
+    assert all(ec is not None for ec in exec_counts), "Todas as celulas de codigo devem estar executadas"
+    assert exec_counts == list(range(1, len(code_cells) + 1)), (
+        f"Execucao deve ser sequencial de cima a baixo (1..N), obtido: {exec_counts}"
+    )
+
+    png_payloads = []
+    html_tables = []
+    text_fragments = []
+    all_code_source = "\n".join(c.source for c in code_cells)
+
+    for idx, cell in enumerate(code_cells, start=1):
+        assert len(cell.outputs) > 0, f"Celula de codigo #{idx} executada sem outputs"
+        for out in cell.outputs:
+            assert out.output_type != "error", (
+                f"Celula #{idx} contem erro: {out.get('ename')}: {out.get('evalue')}"
+            )
+            if out.output_type == "stream":
+                text_fragments.append(out.get("text", ""))
+            elif out.output_type in ("display_data", "execute_result"):
+                data = out.get("data", {})
+                if "image/png" in data and data["image/png"].strip():
+                    png_bytes = base64.b64decode(data["image/png"])
+                    assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n"), "Payload image/png invalido"
+                    png_payloads.append(png_bytes)
+                if "text/html" in data and "<table" in data["text/html"]:
+                    html_tables.append(data["text/html"])
+                if "text/plain" in data:
+                    text_fragments.append(data["text/plain"])
+
+    assert len(png_payloads) >= 3, (
+        f"Esperados pelo menos 3 graficos image/png (classes, 1o sem, correlacoes), encontrados {len(png_payloads)}"
+    )
+    assert len(html_tables) >= 4, (
+        f"Esperadas tabelas HTML de resumo para classes, qualidade, 1o sem e correlacoes, encontradas {len(html_tables)}"
+    )
+
+    for required_input in ("data/raw/data.csv", "data/processed/train.parquet", "contracts/feature_schema.json"):
+        assert required_input in all_code_source, f"Notebook deve consumir {required_input}"
+
+    combined_outputs = "\n".join(text_fragments + html_tables)
+    for token in (
+        "Dropout",
+        "Graduate",
+        "Enrolled",
+        "cu_1st_approved",
+        "cu_1st_grade",
+        "tuition_fees_up_to_date",
+        "age_at_enrollment",
+        "pearson_r",
+        "2nd sem",
+    ):
+        assert token in combined_outputs, f"Output esperado '{token}' ausente nos resultados executados do notebook"
+
+    # Reexecuta copia em memoria de cima a baixo (sem sujar a working tree) para provar AC 1
+    nb_live = copy.deepcopy(nb)
+    for cell in nb_live.cells:
+        if cell.cell_type == "code":
+            cell.outputs = []
+            cell.execution_count = None
+
+    client = NotebookClient(
+        nb_live,
+        timeout=120,
+        kernel_name="python3",
+        resources={"metadata": {"path": str(RAIZ)}},
+    )
+    client.execute()
+
+    for idx, cell in enumerate((c for c in nb_live.cells if c.cell_type == "code"), start=1):
+        assert cell.execution_count == idx
+        assert len(cell.outputs) > 0
+        assert all(out.output_type != "error" for out in cell.outputs)
+
+
 
