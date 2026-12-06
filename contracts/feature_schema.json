@@ -1,0 +1,199 @@
+{
+  "version": "1.0.0",
+  "n_features": 30,
+  "features": [
+    {
+      "name": "marital_status",
+      "raw_name": "Marital status",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "application_mode",
+      "raw_name": "Application mode",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "application_order",
+      "raw_name": "Application order",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "course",
+      "raw_name": "Course",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "daytime_evening_attendance",
+      "raw_name": "Daytime/evening attendance",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "previous_qualification",
+      "raw_name": "Previous qualification",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "previous_qualification_grade",
+      "raw_name": "Previous qualification (grade)",
+      "type": "numeric",
+      "dtype": "float64"
+    },
+    {
+      "name": "nationality",
+      "raw_name": "Nacionality",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "mothers_qualification",
+      "raw_name": "Mother's qualification",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "fathers_qualification",
+      "raw_name": "Father's qualification",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "mothers_occupation",
+      "raw_name": "Mother's occupation",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "fathers_occupation",
+      "raw_name": "Father's occupation",
+      "type": "categorical",
+      "dtype": "int64"
+    },
+    {
+      "name": "admission_grade",
+      "raw_name": "Admission grade",
+      "type": "numeric",
+      "dtype": "float64"
+    },
+    {
+      "name": "displaced",
+      "raw_name": "Displaced",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "educational_special_needs",
+      "raw_name": "Educational special needs",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "debtor",
+      "raw_name": "Debtor",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "tuition_fees_up_to_date",
+      "raw_name": "Tuition fees up to date",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "gender",
+      "raw_name": "Gender",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "scholarship_holder",
+      "raw_name": "Scholarship holder",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "age_at_enrollment",
+      "raw_name": "Age at enrollment",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "international",
+      "raw_name": "International",
+      "type": "binary",
+      "dtype": "int64"
+    },
+    {
+      "name": "cu_1st_credited",
+      "raw_name": "Curricular units 1st sem (credited)",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "cu_1st_enrolled",
+      "raw_name": "Curricular units 1st sem (enrolled)",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "cu_1st_evaluations",
+      "raw_name": "Curricular units 1st sem (evaluations)",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "cu_1st_approved",
+      "raw_name": "Curricular units 1st sem (approved)",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "cu_1st_grade",
+      "raw_name": "Curricular units 1st sem (grade)",
+      "type": "numeric",
+      "dtype": "float64"
+    },
+    {
+      "name": "cu_1st_without_evaluations",
+      "raw_name": "Curricular units 1st sem (without evaluations)",
+      "type": "numeric",
+      "dtype": "int64"
+    },
+    {
+      "name": "unemployment_rate",
+      "raw_name": "Unemployment rate",
+      "type": "numeric",
+      "dtype": "float64"
+    },
+    {
+      "name": "inflation_rate",
+      "raw_name": "Inflation rate",
+      "type": "numeric",
+      "dtype": "float64"
+    },
+    {
+      "name": "gdp",
+      "raw_name": "GDP",
+      "type": "numeric",
+      "dtype": "float64"
+    }
+  ],
+  "target": {
+    "name": "target",
+    "raw_name": "Target",
+    "dtype": "int8",
+    "positive_class": "Dropout",
+    "mapping": {
+      "Dropout": 1,
+      "Graduate": 0
+    },
+    "excluded_classes": [
+      "Enrolled"
+    ]
+  }
+}

@@ -17,7 +17,6 @@ data/**
 !data/**/*.dvc
 !data/**/.gitignore
 !data/manifests/*.json
-data/processed/
 *.csv
 *.parquet
 *.pkl

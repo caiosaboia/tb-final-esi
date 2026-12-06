@@ -1,0 +1,52 @@
+{
+  "version": "1.0.0",
+  "seed": 42,
+  "classes_mantidas": [
+    "Graduate",
+    "Dropout"
+  ],
+  "classe_positiva": "Dropout",
+  "n_features": 30,
+  "split_params": {
+    "val_size": 0.15,
+    "test_size": 0.15
+  },
+  "lineage": {
+    "raw_manifest": "data/manifests/raw_v1.0.0.json",
+    "raw_manifest_sha256": "81ab63dc5e106fab74e2fc887c5199ab4b974b8a7e8f367ed84c4be68a030f83",
+    "raw_data_sha256": "a1b1a6531bbb93a5c7fdf0093b47172776652a4ffb12342fb79655c85b74801b",
+    "raw_csv_sha256": "a1b1a6531bbb93a5c7fdf0093b47172776652a4ffb12342fb79655c85b74801b"
+  },
+  "counts": {
+    "raw_rows": 4424,
+    "filtered_rows": 3630,
+    "deduplicated_rows": 3630,
+    "duplicates_removed": 0
+  },
+  "splits": {
+    "train": {
+      "path": "data/processed/train.parquet",
+      "rows": 2541,
+      "dropout_count": 995,
+      "graduate_count": 1546,
+      "dropout_rate": 0.391578,
+      "sha256": "1f220f8369d3ccfbed403807afa625e451ffa7f8bb0073a51565e3022beefda6"
+    },
+    "val": {
+      "path": "data/processed/val.parquet",
+      "rows": 544,
+      "dropout_count": 213,
+      "graduate_count": 331,
+      "dropout_rate": 0.391544,
+      "sha256": "1289415051b536249e34bfddb04bf859ac902e100d57924c44aa0cb750419ec7"
+    },
+    "test": {
+      "path": "data/processed/test.parquet",
+      "rows": 545,
+      "dropout_count": 213,
+      "graduate_count": 332,
+      "dropout_rate": 0.390826,
+      "sha256": "fe7f9bb5b952f2895521fd050d7612cd6f52427be171b1814f5f85de102b6659"
+    }
+  }
+}

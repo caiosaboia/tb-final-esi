@@ -6,8 +6,12 @@ ficam no Pipeline do modelo, ajustados apenas no treino.
 """
 
 from pathlib import Path
+import hashlib
+import json
+import sys
 
 import pandas as pd
+from sklearn.model_selection import train_test_split
 import yaml
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -79,19 +83,184 @@ def limpar(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     df[TARGET] = (df[TARGET_RAW] == p["classe_positiva"]).astype("int8")
     df = df.drop(columns=TARGET_RAW)
 
-    # Duplicatas ANTES do split: senao a mesma linha pode cair em treino e teste (leakage)
+    # Duplicatas por features ANTES do split: evita leakage mesmo com rotulo conflitante
     n2 = len(df)
-    df = df.drop_duplicates().reset_index(drop=True)
-    print(f"raw={n0} | apos filtro Target={n1} | apos dedup={len(df)} (removidas {n2 - len(df)})")
+    dup_exatas = int(df.duplicated().sum())
+    df = df.drop_duplicates(subset=NOMES, keep="first").reset_index(drop=True)
+    removidas_total = n2 - len(df)
+    dup_conflitantes = removidas_total - dup_exatas
+    print(
+        f"raw={n0} | apos filtro Target={n1} | apos dedup={len(df)} "
+        f"(removidas {removidas_total}: {dup_exatas} exatas, {dup_conflitantes} conflitantes)"
+    )
     return df
 
+def _validar_split_sizes(val_size: float, test_size: float) -> None:
+    if val_size <= 0 or test_size <= 0 or val_size + test_size >= 1.0:
+        raise ValueError(
+            f"Proporcoes invalidas: val_size={val_size}, test_size={test_size} "
+            "(exige val_size > 0, test_size > 0 e val_size + test_size < 1.0)."
+        )
+
+
+def dividir_estratificado(
+    df: pd.DataFrame, val_size: float, test_size: float, seed: int
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Divide o dataframe em treino, validacao e teste estratificados pelo target."""
+    _validar_split_sizes(val_size, test_size)
+
+    train_df, temp_df = train_test_split(
+        df,
+        test_size=val_size + test_size,
+        stratify=df[TARGET],
+        random_state=seed,
+    )
+    rel_test_size = test_size / (val_size + test_size)
+    val_df, test_df = train_test_split(
+        temp_df,
+        test_size=rel_test_size,
+        stratify=temp_df[TARGET],
+        random_state=seed,
+    )
+    return (
+        train_df.reset_index(drop=True),
+        val_df.reset_index(drop=True),
+        test_df.reset_index(drop=True),
+    )
+
+
+def construir_feature_schema(p: dict) -> dict:
+    """Constroi o contrato ordenado das 30 features e da coluna target."""
+    positiva = p["classe_positiva"]
+    mapping = {positiva: 1}
+    for classe in p["classes_mantidas"]:
+        if classe != positiva:
+            mapping[classe] = 0
+
+    return {
+        "version": str(p["version"]),
+        "n_features": len(FEATURES),
+        "features": [
+            {
+                "name": nome,
+                "raw_name": raw_nome,
+                "type": tipo,
+                "dtype": dtype,
+            }
+            for raw_nome, nome, tipo, dtype in FEATURES
+        ],
+        "target": {
+            "name": TARGET,
+            "raw_name": TARGET_RAW,
+            "dtype": "int8",
+            "positive_class": positiva,
+            "mapping": mapping,
+            "excluded_classes": ["Enrolled"],
+        },
+    }
+
+
+def _sha256_arquivo(caminho: Path) -> str:
+    return hashlib.sha256(caminho.read_bytes()).hexdigest()
+
+
+def construir_manifesto(
+    p: dict,
+    raiz: Path,
+    raw_csv: Path,
+    counts: dict,
+    splits: dict[str, tuple[Path, pd.DataFrame]],
+) -> dict:
+    """Constroi o manifesto de linhagem da camada processed."""
+    raw_manifest_rel = p["raw_manifest"]
+    raw_manifest_path = raiz / raw_manifest_rel
+    raw_manifest = json.loads(raw_manifest_path.read_text(encoding="utf-8"))
+
+    splits_info = {}
+    for nome, (caminho, split_df) in splits.items():
+        splits_info[nome] = {
+            "path": f"data/processed/{caminho.name}",
+            "rows": int(len(split_df)),
+            "dropout_count": int(split_df[TARGET].sum()),
+            "graduate_count": int((split_df[TARGET] == 0).sum()),
+            "dropout_rate": round(float(split_df[TARGET].mean()), 6),
+            "sha256": _sha256_arquivo(caminho),
+        }
+
+    return {
+        "version": str(p["version"]),
+        "seed": int(p["seed"]),
+        "classes_mantidas": list(p["classes_mantidas"]),
+        "classe_positiva": p["classe_positiva"],
+        "n_features": len(FEATURES),
+        "split_params": {
+            "val_size": float(p["split"]["val_size"]),
+            "test_size": float(p["split"]["test_size"]),
+        },
+        "lineage": {
+            "raw_manifest": raw_manifest_rel,
+            "raw_manifest_sha256": _sha256_arquivo(raw_manifest_path),
+            "raw_data_sha256": raw_manifest["sha256"],
+            "raw_csv_sha256": _sha256_arquivo(raw_csv),
+        },
+        "counts": counts,
+        "splits": splits_info,
+    }
+
+
 def main():
+    if not RAW_CSV.exists():
+        print(
+            f"Erro: arquivo bruto nao encontrado em {RAW_CSV}. "
+            "Execute primeiro: python scripts/extract.py",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     p = yaml.safe_load((RAIZ / "params.yaml").read_text(encoding="utf-8"))["prepare"]
-    df = limpar(carregar_raw(), p)
-    print(df.shape)
-    print(df.dtypes.to_string())
-    print(df["target"].value_counts())
-    print("% Dropout:", round(df["target"].mean(), 3))
+    val_size = float(p["split"]["val_size"])
+    test_size = float(p["split"]["test_size"])
+    seed = int(p["seed"])
+
+    _validar_split_sizes(val_size, test_size)
+
+    df_raw = carregar_raw()
+    n_raw = len(df_raw)
+    n_filtered = int(df_raw[TARGET_RAW].isin(p["classes_mantidas"]).sum())
+    df = limpar(df_raw, p)
+
+    train_df, val_df, test_df = dividir_estratificado(df, val_size, test_size, seed)
+
+    processed_dir = RAIZ / "data" / "processed"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    splits_dfs = {"train": train_df, "val": val_df, "test": test_df}
+    splits_saved: dict[str, tuple[Path, pd.DataFrame]] = {}
+    for nome, split_df in splits_dfs.items():
+        destino = processed_dir / f"{nome}.parquet"
+        split_df.to_parquet(destino, index=False)
+        splits_saved[nome] = (destino, split_df)
+
+    schema_path = RAIZ / "contracts" / "feature_schema.json"
+    schema_path.parent.mkdir(parents=True, exist_ok=True)
+    schema = construir_feature_schema(p)
+    schema_path.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    manifest_path = RAIZ / "data" / "manifests" / f"processed_v{p['version']}.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    counts = {
+        "raw_rows": int(n_raw),
+        "filtered_rows": int(n_filtered),
+        "deduplicated_rows": int(len(df)),
+        "duplicates_removed": int(n_filtered - len(df)),
+    }
+    manifesto = construir_manifesto(p, RAIZ, RAW_CSV, counts, splits_saved)
+    manifest_path.write_text(json.dumps(manifesto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    for nome, (destino, split_df) in splits_saved.items():
+        print(
+            f"{nome}: {len(split_df)} linhas | "
+            f"Dropout={split_df[TARGET].mean():.4f} | {destino}"
+        )
 
 
 if __name__ == "__main__":
