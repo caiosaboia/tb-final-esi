@@ -83,10 +83,16 @@ def limpar(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     df[TARGET] = (df[TARGET_RAW] == p["classe_positiva"]).astype("int8")
     df = df.drop(columns=TARGET_RAW)
 
-    # Duplicatas ANTES do split: senao a mesma linha pode cair em treino e teste (leakage)
+    # Duplicatas por features ANTES do split: evita leakage mesmo com rotulo conflitante
     n2 = len(df)
-    df = df.drop_duplicates().reset_index(drop=True)
-    print(f"raw={n0} | apos filtro Target={n1} | apos dedup={len(df)} (removidas {n2 - len(df)})")
+    dup_exatas = int(df.duplicated().sum())
+    df = df.drop_duplicates(subset=NOMES, keep="first").reset_index(drop=True)
+    removidas_total = n2 - len(df)
+    dup_conflitantes = removidas_total - dup_exatas
+    print(
+        f"raw={n0} | apos filtro Target={n1} | apos dedup={len(df)} "
+        f"(removidas {removidas_total}: {dup_exatas} exatas, {dup_conflitantes} conflitantes)"
+    )
     return df
 
 def _validar_split_sizes(val_size: float, test_size: float) -> None:

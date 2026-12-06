@@ -91,28 +91,107 @@ def test_zero_overlap_and_stratification(prepared_outputs):
 
 
 def test_feature_schema_contract(prepared_outputs):
-    """C3: contracts/feature_schema.json lista 30 features ordenadas e definicao de target."""
-    _, paths, _ = prepared_outputs
+    """C3: contracts/feature_schema.json lista 30 features ordenadas, definicao de target e dtypes nos Parquets."""
+    _, paths, dfs = prepared_outputs
     schema_path = paths["schema"]
     assert schema_path.exists()
+
+    expected_contract = [
+        ("marital_status", "Marital status", "categorical", "int64"),
+        ("application_mode", "Application mode", "categorical", "int64"),
+        ("application_order", "Application order", "numeric", "int64"),
+        ("course", "Course", "categorical", "int64"),
+        ("daytime_evening_attendance", "Daytime/evening attendance", "binary", "int64"),
+        ("previous_qualification", "Previous qualification", "categorical", "int64"),
+        ("previous_qualification_grade", "Previous qualification (grade)", "numeric", "float64"),
+        ("nationality", "Nacionality", "categorical", "int64"),
+        ("mothers_qualification", "Mother's qualification", "categorical", "int64"),
+        ("fathers_qualification", "Father's qualification", "categorical", "int64"),
+        ("mothers_occupation", "Mother's occupation", "categorical", "int64"),
+        ("fathers_occupation", "Father's occupation", "categorical", "int64"),
+        ("admission_grade", "Admission grade", "numeric", "float64"),
+        ("displaced", "Displaced", "binary", "int64"),
+        ("educational_special_needs", "Educational special needs", "binary", "int64"),
+        ("debtor", "Debtor", "binary", "int64"),
+        ("tuition_fees_up_to_date", "Tuition fees up to date", "binary", "int64"),
+        ("gender", "Gender", "binary", "int64"),
+        ("scholarship_holder", "Scholarship holder", "binary", "int64"),
+        ("age_at_enrollment", "Age at enrollment", "numeric", "int64"),
+        ("international", "International", "binary", "int64"),
+        ("cu_1st_credited", "Curricular units 1st sem (credited)", "numeric", "int64"),
+        ("cu_1st_enrolled", "Curricular units 1st sem (enrolled)", "numeric", "int64"),
+        ("cu_1st_evaluations", "Curricular units 1st sem (evaluations)", "numeric", "int64"),
+        ("cu_1st_approved", "Curricular units 1st sem (approved)", "numeric", "int64"),
+        ("cu_1st_grade", "Curricular units 1st sem (grade)", "numeric", "float64"),
+        ("cu_1st_without_evaluations", "Curricular units 1st sem (without evaluations)", "numeric", "int64"),
+        ("unemployment_rate", "Unemployment rate", "numeric", "float64"),
+        ("inflation_rate", "Inflation rate", "numeric", "float64"),
+        ("gdp", "GDP", "numeric", "float64"),
+    ]
 
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     features = schema["features"]
     assert len(features) == 30
-    assert [f["name"] for f in features] == preprocess.NOMES
-
-    for expected, actual in zip(preprocess.FEATURES, features):
-        raw_name, name, ftype, dtype = expected
-        assert actual["raw_name"] == raw_name
-        assert actual["name"] == name
-        assert actual["type"] == ftype
-        assert actual["dtype"] == dtype
+    assert [
+        (f["name"], f["raw_name"], f["type"], f["dtype"]) for f in features
+    ] == expected_contract
 
     target = schema["target"]
     assert target["name"] == "target"
+    assert target["raw_name"] == "Target"
     assert target["dtype"] == "int8"
-    assert target["mapping"]["Dropout"] == 1
-    assert target["mapping"]["Graduate"] == 0
+    assert target["mapping"] == {"Dropout": 1, "Graduate": 0}
+
+    expected_cols = [f["name"] for f in features] + [target["name"]]
+    for split_name, df in dfs.items():
+        assert list(df.columns) == expected_cols, f"Ordem de colunas diverge do schema em {split_name}"
+        for f in features:
+            assert str(df[f["name"]].dtype) == f["dtype"], (
+                f"Dtype de {f['name']} em {split_name}: esperado {f['dtype']}, obtido {df[f['name']].dtype}"
+            )
+        assert str(df[target["name"]].dtype) == target["dtype"]
+
+
+def test_dedup_prevents_exact_and_conflicting_label_leakage():
+    """Edge case: limpar() deduplica por features (exatas e rotulo conflitante) evitando leakage entre splits."""
+    params = {
+        "classes_mantidas": ["Graduate", "Dropout"],
+        "classe_positiva": "Dropout",
+    }
+    base_rows = []
+    for i in range(20):
+        row = {
+            raw_name: float(i) + 0.5 if dtype == "float64" else (i % 2 if ftype == "binary" else i)
+            for raw_name, _, ftype, dtype in preprocess.FEATURES
+        }
+        row["Target"] = "Dropout" if i < 10 else "Graduate"
+        base_rows.append(row)
+
+    exact_dups = [dict(base_rows[i]) for i in range(5)]
+    conflicting_dups = []
+    for i in range(5, 10):
+        flipped = dict(base_rows[i])
+        flipped["Target"] = "Graduate"
+        conflicting_dups.append(flipped)
+
+    df_raw = pd.DataFrame(base_rows + exact_dups + conflicting_dups)
+    cleaned = preprocess.limpar(df_raw, params)
+
+    assert len(cleaned) == 20
+    assert cleaned.duplicated(subset=preprocess.NOMES).sum() == 0
+
+    train_df, val_df, test_df = preprocess.dividir_estratificado(
+        cleaned, val_size=0.2, test_size=0.2, seed=42
+    )
+    assert len(train_df) + len(val_df) + len(test_df) == 20
+
+    sets = {
+        name: set(split_df[preprocess.NOMES].itertuples(index=False, name=None))
+        for name, split_df in (("train", train_df), ("val", val_df), ("test", test_df))
+    }
+    assert len(sets["train"] & sets["val"]) == 0
+    assert len(sets["train"] & sets["test"]) == 0
+    assert len(sets["val"] & sets["test"]) == 0
 
 
 def test_processed_manifest_lineage(prepared_outputs):
@@ -309,6 +388,8 @@ def test_eda_notebook_valid_and_executed():
         "Dropout",
         "Graduate",
         "Enrolled",
+        "Valores ausentes (NaN)",
+        "Duplicatas",
         "cu_1st_approved",
         "cu_1st_grade",
         "tuition_fees_up_to_date",
