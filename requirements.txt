@@ -1,0 +1,11 @@
+pandas
+pyarrow
+pyyaml
+scikit-learn
+dvc
+matplotlib
+seaborn
+pytest
+nbformat
+nbclient
+ipykernel
