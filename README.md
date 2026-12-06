@@ -41,6 +41,6 @@ O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `ra
 ## Proximos Passos
 
 1. **Parte 1 (concluida):** extracao da base UCI 697 (`scripts/extract.py`), manifesto `raw_v1.0.0.json`, `.dvc` e `docs/racional-recorte.md`.
-2. **Parte 2 (PR #3 aberto):** EDA, limpeza/recorte (`Dropout` vs `Graduate`, 30 features sem 2º semestre), splits Parquet, `contracts/feature_schema.json`, manifesto `processed_v1.0.0.json` e `dvc.yaml`.
+2. **Parte 2 (concluida — PR #3):** EDA, limpeza/recorte (`Dropout` vs `Graduate`, 30 features sem 2º semestre), splits Parquet, `contracts/feature_schema.json`, manifesto `processed_v1.0.0.json` e `dvc.yaml`.
 3. **Parte 3 (Pipeline de Modelos — MLflow + Binario):** experimentacao comparativa no MLflow, selecao e otimizacao do modelo campeao, analise de erros/SHAP e exportacao do binario (`artifacts/model.joblib` + `artifacts/model_metadata.json`).
 4. **Parte 4 (Modulo de Servico — FastAPI):** API REST em FastAPI (`/health`, `/predict`, `/docs`), validacao Pydantic, testes automatizados e demonstracao ate 10/12/2026.

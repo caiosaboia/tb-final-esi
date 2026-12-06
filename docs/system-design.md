@@ -2,7 +2,7 @@
 
 Arquitetura oficial do Trabalho Final de **Engenharia de Sistemas Inteligentes (CK0444)** estruturada em **4 vertentes independentes** para os **4 integrantes**, utilizando a base publica **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 estudantes do ensino superior, 36 atributos + `Target`) com a stack travada em **DVC**, **MLflow** e **FastAPI**.
 
-> **Status atual:** Parte 1 concluida na `main`; Parte 2 concluida no PR #3 (`feat/v2-data-preparation`); Partes 3 e 4 destravadas para implementacao paralela.
+> **Status atual:** Partes 1 e 2 concluidas na `main` (PRs #1, #2 e #3); Partes 3 e 4 destravadas para implementacao paralela.
 > **Racional oficial de recorte:** veja [racional-recorte.md](racional-recorte.md). (O levantamento anterior do INEP em [fontes-dados-inep.md](fontes-dados-inep.md) permanece apenas como referencia historica.)
 
 ---
@@ -89,7 +89,7 @@ flowchart LR
 1. **Alinhamento inicial (concluido nas Partes 1 e 2):** Base oficial travada na **UCI 697** (4.424 alunos), recorte em `docs/racional-recorte.md` e contrato fechado em `contracts/feature_schema.json` (PR #3).
 2. **Execucao paralela em branches proprias:**
    - `parte1-dados-raw` (Vertente 1 — DVC raw, concluida)
-   - `feat/v2-data-preparation` (Vertente 2 — DVC processed + EDA, PR #3)
+   - `feat/v2-data-preparation` (Vertente 2 — DVC processed + EDA, concluida no PR #3)
    - `feat/v3-modeling` (Vertente 3 — MLflow Tracking + Campeao + `model.joblib`)
    - `feat/v4-serving-api` (Vertente 4 — FastAPI com modelo dummy ate o binario real ficar pronto)
 3. **Integracao antes de 08/12:** Executar `dvc repro` -> validar runs no MLflow -> exportar `artifacts/model.joblib` -> subir FastAPI e testar ponta a ponta.
