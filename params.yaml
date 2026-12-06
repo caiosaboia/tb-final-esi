@@ -1,0 +1,9 @@
+prepare:
+  version: "1.0.0"
+  raw_manifest: data/manifests/raw_v1.0.0.json
+  seed: 42
+  classes_mantidas: [Graduate, Dropout]
+  classe_positiva: Dropout
+  split:
+    val_size: 0.15
+    test_size: 0.15
