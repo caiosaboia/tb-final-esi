@@ -216,3 +216,32 @@ def test_gitignore_allows_processed_dvc():
         text=True,
     )
     assert res_parquet.returncode == 0
+
+
+def test_dvc_yaml_prepare_stage():
+    """C8: dvc.yaml define o estagio prepare com cmd, deps, params e outs esperados."""
+    dvc_path = RAIZ / "dvc.yaml"
+    assert dvc_path.exists()
+
+    dvc_cfg = yaml.safe_load(dvc_path.read_text(encoding="utf-8"))
+    assert "stages" in dvc_cfg and "prepare" in dvc_cfg["stages"]
+    stage = dvc_cfg["stages"]["prepare"]
+
+    assert "preprocess.py" in stage["cmd"]
+    assert "src/data_preparation/preprocess.py" in stage["deps"]
+    assert "data/raw/data.csv" in stage["deps"]
+    assert "prepare" in stage["params"]
+
+    outs = {
+        next(iter(item)) if isinstance(item, dict) else item
+        for item in stage["outs"]
+    }
+    expected_outs = {
+        "data/processed/train.parquet",
+        "data/processed/val.parquet",
+        "data/processed/test.parquet",
+        "contracts/feature_schema.json",
+        "data/manifests/processed_v1.0.0.json",
+    }
+    assert expected_outs.issubset(outs)
+

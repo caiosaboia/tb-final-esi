@@ -1,0 +1,17 @@
+stages:
+  prepare:
+    cmd: python src/data_preparation/preprocess.py
+    deps:
+      - src/data_preparation/preprocess.py
+      - data/raw/data.csv
+      - data/manifests/raw_v1.0.0.json
+    params:
+      - prepare
+    outs:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+      - contracts/feature_schema.json:
+          cache: false
+      - data/manifests/processed_v1.0.0.json:
+          cache: false
