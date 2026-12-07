@@ -1,6 +1,6 @@
 # Trabalho Final — Engenharia de Sistemas Inteligentes (CK0444)
 
-Repositorio inicial de escopo e planejamento do Trabalho Final da disciplina **Engenharia de Sistemas Inteligentes (CK0444)** — Universidade Federal do Ceara (UFC), semestre **2026-2**, Prof. Lincoln S. Rocha.
+Repositorio oficial do Trabalho Final da disciplina **Engenharia de Sistemas Inteligentes (CK0444)** — Universidade Federal do Ceara (UFC), semestre **2026-2**, Prof. Lincoln S. Rocha.
 
 ## Datas e Entregas
 
@@ -9,7 +9,7 @@ Repositorio inicial de escopo e planejamento do Trabalho Final da disciplina **E
 
 ## Arquitetura Obrigatoria (3 Modulos)
 
-Conforme a especificacao da disciplina, o sistema final sera composto por tres modulos integrados:
+Conforme a especificacao da disciplina, o sistema implementado integra tres modulos:
 
 1. **Modulo de Pipeline de Dados:** extracao, limpeza, tratamento, carga e recorte justificado dos dados para analise exploratoria e modelagem (com racional documentado para a arguicao).
 2. **Modulo de Pipeline de Modelos:** experimentacao com modelos candidatos, selecao e treino do modelo campeao, e geracao do binario serializado.
@@ -20,17 +20,40 @@ Conforme a especificacao da disciplina, o sistema final sera composto por tres m
 - **Problema definido:** Predicao de Evasao Academica no Ensino Superior (classificacao binaria `Dropout` vs `Graduate` apos o 1º semestre) com a base **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 alunos, 36 atributos + `Target`).
 - **Stack oficial travada:** **DVC** (versionamento de dados), **MLflow** (experimentos e registro de modelos) e **FastAPI** (modulo de servico/API).
 
-### Como obter os dados brutos (Parte 1)
+### Como executar o projeto ponta a ponta (Partes 1 a 4)
+
+Na raiz do repositorio, com o ambiente virtual Python ativo (`pip install -r requirements.txt`):
 
 ```bash
+# Parte 1 — Extracao da base bruta UCI 697 e manifesto SHA-256 (camada raw)
 python scripts/extract.py
 python scripts/manifest.py
+
+# Parte 2 — Limpeza, recorte anti-leakage (30 features) e splits Parquet (camada processed)
+python src/data_preparation/preprocess.py
+
+# Parte 3 — Experimentos MLflow, treino do campeao LightGBM (model.joblib) e analise SHAP
+python -m src.modeling.experiments
+python -m src.modeling.train_champion
+python -m src.modeling.interpretability
+
+# Parte 4 — Subir a API FastAPI e a pagina web interativa de demonstracao (http://127.0.0.1:8000)
+uvicorn src.serving_api.app:app --reload
 ```
 
-O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `raw` esta em [data/raw/data.csv.dvc](data/raw/data.csv.dvc) e [data/manifests/raw_v1.0.0.json](data/manifests/raw_v1.0.0.json).
+Com o Uvicorn em execucao, acesse `http://127.0.0.1:8000/` para a interface interativa de demonstracao, `http://127.0.0.1:8000/docs` para o Swagger UI e `http://127.0.0.1:8000/health` para o status e linhagem do modelo.
+
+Para executar toda a suite de testes automatizados (pipeline de dados, modelos e API FastAPI):
+
+```bash
+pytest tests/test_preprocess.py tests/test_models_common.py tests/test_modeling_pipeline.py tests/test_serving_api.py -v
+```
+
+O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `raw` esta em [data/raw/data.csv.dvc](data/raw/data.csv.dvc) e [data/manifests/raw_v1.0.0.json](data/manifests/raw_v1.0.0.json), e a da camada `processed` em [data/manifests/processed_v1.0.0.json](data/manifests/processed_v1.0.0.json) e [contracts/feature_schema.json](contracts/feature_schema.json).
 
 ### Documentacao
 
+- [Roteiro de Demonstracao e Arguicao (10/12)](docs/demo-roteiro.md) — passo a passo de reproducao ponta a ponta, exemplos `Invoke-RestMethod`/`curl` para `/health`, `/predict` e `/predict/batch`, e roteiro de 3 minutos para a apresentacao.
 - [Racional de Recorte dos Dados (UCI 697)](docs/racional-recorte.md) — justificativa da base UCI 697, exclusao de `Enrolled` e remocao das 6 colunas do 2º semestre para evitar *data leakage*.
 - [System Design (4 Vertentes + Versionamento)](docs/system-design.md) — arquitetura ponta a ponta para a base UCI 697, versionamento de dados em `raw` e `processed`, contratos e fluxo paralelo para 4 integrantes.
 - [Divisao do Trabalho em 4 Partes](docs/divisao-equipe.md) — distribuicao equilibrada para os 4 integrantes, cobrindo os 3 modulos e a preparacao para a arguicao oral.
@@ -38,9 +61,9 @@ O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `ra
 - [Fontes de Dados Oficiais — INEP (historico)](docs/fontes-dados-inep.md) — levantamento anterior mantido como referencia historica.
 - [Propostas de Problemas de Machine Learning](docs/propostas-problemas.md) — historico das 5 opcoes avaliadas.
 
-## Proximos Passos
+## Status das Entregas (4 Partes)
 
-1. **Parte 1 (concluida):** extracao da base UCI 697 (`scripts/extract.py`), manifesto `raw_v1.0.0.json`, `.dvc` e `docs/racional-recorte.md`.
+1. **Parte 1 (concluida — PR #1):** extracao da base UCI 697 (`scripts/extract.py`), manifesto `raw_v1.0.0.json`, `.dvc` e `docs/racional-recorte.md`.
 2. **Parte 2 (concluida — PR #3):** EDA, limpeza/recorte (`Dropout` vs `Graduate`, 30 features sem 2º semestre), splits Parquet, `contracts/feature_schema.json`, manifesto `processed_v1.0.0.json` e `dvc.yaml`.
-3. **Parte 3 (Pipeline de Modelos — MLflow + Binario):** experimentacao comparativa no MLflow, selecao e otimizacao do modelo campeao, analise de erros/SHAP e exportacao do binario (`artifacts/model.joblib` + `artifacts/model_metadata.json`).
-4. **Parte 4 (Modulo de Servico — FastAPI):** API REST em FastAPI (`/health`, `/predict`, `/docs`), validacao Pydantic, testes automatizados e demonstracao ate 10/12/2026.
+3. **Parte 3 (concluida — PR #5):** experimentacao comparativa no MLflow (4 familias), selecao e tuning do modelo campeao LightGBM (`threshold = 0.55`, `F1 = 0.8700` no `test`), analise de erros/SHAP (`artifacts/shap_summary.png`, `artifacts/error_analysis.md`) e exportacao do binario (`artifacts/model.joblib` + `artifacts/model_metadata.json`).
+4. **Parte 4 (concluida):** API REST em FastAPI (`/health`, `/predict`, `/predict/batch`, `/docs`), demo interativa em `GET /`, validacao Pydantic estrita, modo degradado, testes automatizados (`tests/test_serving_api.py`) e roteiro de demonstracao (`docs/demo-roteiro.md`).
