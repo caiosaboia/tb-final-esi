@@ -292,8 +292,11 @@ def test_predict_unseen_category_returns_200():
     assert 0.0 <= body["dropout_probability"] <= 1.0
 
 
-def test_root_fallback_and_docs_endpoints():
-    """T3: GET / retorna HTML 200 com link para /docs e GET /docs retorna Swagger 200."""
+def test_root_fallback_and_docs_endpoints(monkeypatch, tmp_path):
+    """T3: fallback HTML de GET / funciona mesmo se static/index.html nao existir."""
+    import src.serving_api.app as app_module
+
+    monkeypatch.setattr(app_module, "STATIC_INDEX", tmp_path / "missing_index.html")
     client = TestClient(create_app())
 
     root_res = client.get("/")
@@ -304,4 +307,45 @@ def test_root_fallback_and_docs_endpoints():
     docs_res = client.get("/docs")
     assert docs_res.status_code == 200
     assert "text/html" in docs_res.headers["content-type"]
+
+
+def test_demo_page_and_swagger_docs():
+    """C8: GET / serve static/index.html com 2 perfis prontos, /predict, /docs e OpenAPI completo."""
+    client = TestClient(create_app())
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert "text/html" in root_res.headers["content-type"]
+
+    html = root_res.text
+    assert "Alto Risco — Dropout" in html
+    assert "Baixo Risco — Graduate" in html
+    assert "/health" in html
+    assert "/predict" in html
+    assert "/docs" in html
+    for field_name in (
+        "cu_1st_approved",
+        "cu_1st_grade",
+        "tuition_fees_up_to_date",
+        "cu_1st_enrolled",
+        "scholarship_holder",
+        "age_at_enrollment",
+    ):
+        assert field_name in html
+
+    # Autocontido: zero dependencias externas / CDN
+    assert "https://" not in html
+    assert "http://" not in html
+
+    docs_res = client.get("/docs")
+    assert docs_res.status_code == 200
+    assert "text/html" in docs_res.headers["content-type"]
+
+    openapi_res = client.get("/openapi.json")
+    assert openapi_res.status_code == 200
+    paths = openapi_res.json()["paths"]
+    assert "/health" in paths
+    assert "/predict" in paths
+    assert "/predict/batch" in paths
+
 

@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Predicao de Evasao Academica (UCI 697) — Demo FastAPI</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dce3ec;
+      --text: #162033;
+      --muted: #526077;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --ok-border: #86efac;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
+      --high-bg: #fee2e2;
+      --high-text: #991b1b;
+      --high-border: #fca5a5;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+    }
+
+    header.topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    .health-pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .health-pill.degraded {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--primary);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      transition: background 0.15s ease;
+    }
+
+    .link-btn:hover {
+      background: #dbeafe;
+    }
+
+    .health-meta {
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .health-meta code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--text);
+      background: var(--surface-alt);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .card .subtitle {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 560px) {
+      .preset-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .preset-btn {
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      text-align: left;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: #94a3b8;
+      background: #f1f5f9;
+    }
+
+    .preset-btn.preset-high {
+      border-left: 4px solid #dc2626;
+    }
+
+    .preset-btn.preset-low {
+      border-left: 4px solid #16a34a;
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .fields-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .shap-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #1e40af;
+      background: #eff6ff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .field input,
+    .field select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .field small {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    details.json-box {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-alt);
+      padding: 10px 12px;
+    }
+
+    details.json-box summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+
+    textarea#payload-json {
+      width: 100%;
+      min-height: 230px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text);
+      background: #ffffff;
+      resize: vertical;
+    }
+
+    .submit-row {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .result-banner {
+      border-radius: 10px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 16px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pred-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pred-class {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 2px 0 0;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+    }
+
+    .risk-baixo {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .risk-medio {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .risk-alto {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .prob-section {
+      margin-top: 16px;
+    }
+
+    .prob-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .prob-track {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+      background: var(--primary);
+    }
+
+    .threshold-marker {
+      position: relative;
+      height: 18px;
+      margin-top: -18px;
+      pointer-events: none;
+    }
+
+    .threshold-line {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #0f172a;
+    }
+
+    .prob-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .kv-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .kv-item span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .kv-item strong {
+      font-size: 0.88rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      word-break: break-all;
+    }
+
+    .error-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--high-bg);
+      color: var(--high-text);
+      border: 1px solid var(--high-border);
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+    }
+
+    pre#raw-response {
+      margin: 10px 0 0;
+      padding: 10px;
+      border-radius: 7px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Predicao de Evasao Academica (UCI 697)</h1>
+        <p>UFC · Engenharia de Sistemas Inteligentes (CK0444) · Modulo 3 — Servico FastAPI</p>
+      </div>
+      <div class="topbar-actions">
+        <div id="health-badge" class="health-pill" aria-live="polite">
+          <span class="dot"></span>
+          <span id="health-status-text">Verificando /health...</span>
+        </div>
+        <a class="link-btn" href="/docs">Swagger UI (/docs)</a>
+        <a class="link-btn" href="/health" target="_blank" rel="noopener">JSON /health</a>
+      </div>
+      <div class="health-meta">
+        <span>Modelo: <code id="meta-model-name">-</code></span>
+        <span>Versao: <code id="meta-model-version">-</code></span>
+        <span>Threshold: <code id="meta-threshold">-</code></span>
+        <span>Dataset: <code id="meta-dataset-version">-</code></span>
+        <span>MLflow Run: <code id="meta-run-id">-</code></span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading">1. Perfil do Estudante (Apos 1º Semestre)</h2>
+        <p class="subtitle">
+          Selecione um perfil real do conjunto de teste ou ajuste rapidamente as variaveis de maior impacto SHAP.
+        </p>
+
+        <div class="preset-row">
+          <button type="button" id="btn-preset-high" class="preset-btn preset-high">
+            <strong>Alto Risco — Dropout</strong>
+            <span>0 UCs aprovadas · mensalidade em atraso · nota 0.0</span>
+          </button>
+          <button type="button" id="btn-preset-low" class="preset-btn preset-low">
+            <strong>Baixo Risco — Graduate</strong>
+            <span>18 UCs aprovadas · mensalidade em dia · nota 11.67</span>
+          </button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="f-cu_1st_approved">
+              UCs Aprovadas (1º sem.)
+              <span class="shap-tag">SHAP #1</span>
+            </label>
+            <input id="f-cu_1st_approved" data-key="cu_1st_approved" data-type="int" type="number" min="0" max="30" step="1">
+            <small><code>cu_1st_approved</code> (inteiro &ge; 0)</small>
+          </div>
+
+          <div class="field">
+            <label for="f-tuition_fees_up_to_date">
+              Mensalidades em Dia
+              <span class="shap-tag">SHAP #2</span>
+            </label>
+            <select id="f-tuition_fees_up_to_date" data-key="tuition_fees_up_to_date" data-type="int">
+              <option value="1">1 — Sim (em dia)</option>
+              <option value="0">0 — Nao (em atraso)</option>
+            </select>
+            <small><code>tuition_fees_up_to_date</code> (binario 0/1)</small>
+          </div>
+
+          <div class="field">
+            <label for="f-cu_1st_enrolled">
+              UCs Matriculadas (1º sem.)
+              <span class="shap-tag">SHAP #3</span>
+            </label>
+            <input id="f-cu_1st_enrolled" data-key="cu_1st_enrolled" data-type="int" type="number" min="0" max="30" step="1">
+            <small><code>cu_1st_enrolled</code> (inteiro &ge; 0)</small>
+          </div>
+
+          <div class="field">
+            <label for="f-cu_1st_grade">
+              Media de Notas (1º sem.)
+              <span class="shap-tag">SHAP #4</span>
+            </label>
+            <input id="f-cu_1st_grade" data-key="cu_1st_grade" data-type="float" type="number" min="0" max="20" step="0.01">
+            <small><code>cu_1st_grade</code> (escala 0.0 a 20.0)</small>
+          </div>
+
+          <div class="field">
+            <label for="f-scholarship_holder">
+              Bolsista
+              <span class="shap-tag">SHAP #5</span>
+            </label>
+            <select id="f-scholarship_holder" data-key="scholarship_holder" data-type="int">
+              <option value="0">0 — Nao</option>
+              <option value="1">1 — Sim (bolsista)</option>
+            </select>
+            <small><code>scholarship_holder</code> (binario 0/1)</small>
+          </div>
+
+          <div class="field">
+            <label for="f-age_at_enrollment">
+              Idade na Matricula
+              <span class="shap-tag">SHAP #6</span>
+            </label>
+            <input id="f-age_at_enrollment" data-key="age_at_enrollment" data-type="int" type="number" min="15" max="100" step="1">
+            <small><code>age_at_enrollment</code> (15 a 100 anos)</small>
+          </div>
+        </div>
+
+        <details class="json-box">
+          <summary>Editor JSON completo (30 features do contrato feature_schema.json)</summary>
+          <textarea id="payload-json" spellcheck="false" aria-label="Payload JSON com 30 features"></textarea>
+        </details>
+
+        <div class="submit-row">
+          <button type="button" id="btn-predict" class="primary-btn">
+            Calcular Risco de Evasao (POST /predict)
+          </button>
+          <span id="active-profile-label" style="font-size:0.82rem;color:var(--muted);"></span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="result-heading">
+        <h2 id="result-heading">2. Resultado da Inferencia</h2>
+        <p class="subtitle">
+          Classificacao calibrada pelo limiar de decisao otimizado na validacao (<code>decision_threshold</code>).
+        </p>
+
+        <div id="error-box" class="error-box" role="alert"></div>
+
+        <div class="result-banner">
+          <div class="result-header">
+            <div>
+              <div class="pred-label">Classe Prevista</div>
+              <div id="res-prediction" class="pred-class">—</div>
+            </div>
+            <span id="res-risk-badge" class="risk-badge">Aguardando</span>
+          </div>
+
+          <div class="prob-section">
+            <div class="prob-labels">
+              <span>Probabilidade de Evasao (<code>Dropout</code>)</span>
+              <span id="res-prob-text">—</span>
+            </div>
+            <div class="prob-track">
+              <div id="res-prob-fill" class="prob-fill"></div>
+            </div>
+            <div class="threshold-marker">
+              <div id="res-threshold-line" class="threshold-line" style="left: 55%;" title="Limiar de decisao"></div>
+            </div>
+            <div class="prob-legend">
+              <span>Baixo (&lt; 35%)</span>
+              <span id="res-threshold-caption">Medio (35% a 55%)</span>
+              <span>Alto (&ge; limiar)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kv-list">
+          <div class="kv-item">
+            <span>Target Binario</span>
+            <strong id="res-target">—</strong>
+          </div>
+          <div class="kv-item">
+            <span>Decision Threshold</span>
+            <strong id="res-threshold">—</strong>
+          </div>
+          <div class="kv-item">
+            <span>Versao do Modelo</span>
+            <strong id="res-model-version">—</strong>
+          </div>
+          <div class="kv-item">
+            <span>MLflow Run ID</span>
+            <strong id="res-run-id">—</strong>
+          </div>
+        </div>
+
+        <details class="json-box" style="margin-top: 16px;">
+          <summary>Resposta JSON bruta de <code>POST /predict</code></summary>
+          <pre id="raw-response">{}</pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        high: {
+          label: "Perfil carregado: Alto Risco — Dropout (test.parquet)",
+          payload: {
+            marital_status: 2,
+            application_mode: 39,
+            application_order: 1,
+            course: 9773,
+            daytime_evening_attendance: 1,
+            previous_qualification: 19,
+            previous_qualification_grade: 133.1,
+            nationality: 1,
+            mothers_qualification: 19,
+            fathers_qualification: 19,
+            mothers_occupation: 9,
+            fathers_occupation: 4,
+            admission_grade: 131.0,
+            displaced: 0,
+            educational_special_needs: 0,
+            debtor: 1,
+            tuition_fees_up_to_date: 0,
+            gender: 1,
+            scholarship_holder: 0,
+            age_at_enrollment: 42,
+            international: 0,
+            cu_1st_credited: 0,
+            cu_1st_enrolled: 4,
+            cu_1st_evaluations: 5,
+            cu_1st_approved: 0,
+            cu_1st_grade: 0.0,
+            cu_1st_without_evaluations: 0,
+            unemployment_rate: 13.9,
+            inflation_rate: -0.3,
+            gdp: 0.79
+          }
+        },
+        low: {
+          label: "Perfil carregado: Baixo Risco — Graduate (test.parquet)",
+          payload: {
+            marital_status: 1,
+            application_mode: 43,
+            application_order: 1,
+            course: 9003,
+            daytime_evening_attendance: 1,
+            previous_qualification: 1,
+            previous_qualification_grade: 150.0,
+            nationality: 1,
+            mothers_qualification: 2,
+            fathers_qualification: 4,
+            mothers_occupation: 4,
+            fathers_occupation: 1,
+            admission_grade: 150.0,
+            displaced: 0,
+            educational_special_needs: 0,
+            debtor: 0,
+            tuition_fees_up_to_date: 1,
+            gender: 1,
+            scholarship_holder: 0,
+            age_at_enrollment: 35,
+            international: 0,
+            cu_1st_credited: 16,
+            cu_1st_enrolled: 18,
+            cu_1st_evaluations: 22,
+            cu_1st_approved: 18,
+            cu_1st_grade: 11.67,
+            cu_1st_without_evaluations: 0,
+            unemployment_rate: 15.5,
+            inflation_rate: 2.8,
+            gdp: -4.06
+          }
+        }
+      };
+
+      const quickInputs = Array.from(document.querySelectorAll("[data-key]"));
+      const jsonArea = document.getElementById("payload-json");
+      const errorBox = document.getElementById("error-box");
+      const activeProfileLabel = document.getElementById("active-profile-label");
+      const btnPredict = document.getElementById("btn-predict");
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = "block";
+      }
+
+      function clearError() {
+        errorBox.textContent = "";
+        errorBox.style.display = "none";
+      }
+
+      function syncInputsFromObject(obj) {
+        quickInputs.forEach(function (el) {
+          const key = el.getAttribute("data-key");
+          if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            el.value = String(obj[key]);
+          }
+        });
+      }
+
+      function loadPreset(presetKey, autoPredict) {
+        const preset = PRESETS[presetKey];
+        if (!preset) return;
+        const copy = JSON.parse(JSON.stringify(preset.payload));
+        jsonArea.value = JSON.stringify(copy, null, 2);
+        syncInputsFromObject(copy);
+        activeProfileLabel.textContent = preset.label;
+        clearError();
+        if (autoPredict) {
+          runPrediction();
+        }
+      }
+
+      quickInputs.forEach(function (el) {
+        el.addEventListener("input", function () {
+          try {
+            const current = JSON.parse(jsonArea.value);
+            const key = el.getAttribute("data-key");
+            const dtype = el.getAttribute("data-type");
+            if (el.value === "") return;
+            current[key] = dtype === "int" ? parseInt(el.value, 10) : parseFloat(el.value);
+            jsonArea.value = JSON.stringify(current, null, 2);
+            activeProfileLabel.textContent = "Perfil editado manualmente";
+            clearError();
+          } catch (err) {
+            showError("JSON invalido no editor completo: corrija o JSON ou recarregue um perfil pronto.");
+          }
+        });
+      });
+
+      jsonArea.addEventListener("input", function () {
+        try {
+          const parsed = JSON.parse(jsonArea.value);
+          syncInputsFromObject(parsed);
+          clearError();
+        } catch (_err) {
+          /* aguarda conclusao da edicao manual */
+        }
+      });
+
+      async function fetchHealth() {
+        const badge = document.getElementById("health-badge");
+        const statusText = document.getElementById("health-status-text");
+        try {
+          const resp = await fetch("/health");
+          const data = await resp.json();
+          badge.classList.remove("ok", "degraded");
+          badge.classList.add(data.status === "ok" ? "ok" : "degraded");
+          statusText.textContent = data.status === "ok"
+            ? "API Online (status: ok)"
+            : "Modo Degradado (status: degraded)";
+
+          document.getElementById("meta-model-name").textContent = data.model_name || "indisponivel";
+          document.getElementById("meta-model-version").textContent = data.model_version || "-";
+          document.getElementById("meta-threshold").textContent =
+            data.decision_threshold !== null && data.decision_threshold !== undefined
+              ? Number(data.decision_threshold).toFixed(2)
+              : "-";
+          document.getElementById("meta-dataset-version").textContent = data.dataset_version || "-";
+          document.getElementById("meta-run-id").textContent = data.mlflow_run_id || "-";
+
+          if (data.status !== "ok" && data.detail) {
+            showError("Aviso /health: " + data.detail);
+          }
+        } catch (err) {
+          badge.classList.remove("ok");
+          badge.classList.add("degraded");
+          statusText.textContent = "Falha ao consultar /health";
+        }
+      }
+
+      function renderPrediction(data) {
+        const pct = Math.max(0, Math.min(100, data.dropout_probability * 100));
+        const thrPct = Math.max(0, Math.min(100, data.decision_threshold * 100));
+
+        document.getElementById("res-prediction").textContent =
+          data.prediction === "Dropout" ? "Dropout (Evasao)" : "Graduate (Graduacao)";
+        document.getElementById("res-prob-text").textContent = pct.toFixed(2) + "%";
+
+        const fill = document.getElementById("res-prob-fill");
+        fill.style.width = pct.toFixed(2) + "%";
+        if (data.risk_level === "alto") {
+          fill.style.backgroundColor = "#dc2626";
+        } else if (data.risk_level === "medio") {
+          fill.style.backgroundColor = "#d97706";
+        } else {
+          fill.style.backgroundColor = "#16a34a";
+        }
+
+        const badge = document.getElementById("res-risk-badge");
+        badge.className = "risk-badge risk-" + data.risk_level;
+        badge.textContent = "Risco " + data.risk_level;
+
+        document.getElementById("res-threshold-line").style.left = thrPct.toFixed(1) + "%";
+        document.getElementById("res-threshold-caption").textContent =
+          "Medio (35% a " + thrPct.toFixed(0) + "%) · Limiar = " + thrPct.toFixed(0) + "%";
+
+        document.getElementById("res-target").textContent =
+          String(data.target) + (data.target === 1 ? " (Dropout)" : " (Graduate)");
+        document.getElementById("res-threshold").textContent = Number(data.decision_threshold).toFixed(2);
+        document.getElementById("res-model-version").textContent = data.model_version;
+        document.getElementById("res-run-id").textContent = data.mlflow_run_id;
+        document.getElementById("raw-response").textContent = JSON.stringify(data, null, 2);
+      }
+
+      async function runPrediction() {
+        clearError();
+        let payload;
+        try {
+          payload = JSON.parse(jsonArea.value);
+        } catch (err) {
+          showError("Erro de sintaxe no JSON das 30 features: " + err.message);
+          return;
+        }
+
+        btnPredict.disabled = true;
+        try {
+          const resp = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const body = await resp.json();
+          document.getElementById("raw-response").textContent = JSON.stringify(body, null, 2);
+
+          if (!resp.ok) {
+            const detail = typeof body.detail === "string"
+              ? body.detail
+              : JSON.stringify(body.detail, null, 2);
+            showError("HTTP " + resp.status + " em POST /predict:\n" + detail);
+            return;
+          }
+          renderPrediction(body);
+        } catch (err) {
+          showError("Falha de rede ao chamar POST /predict: " + err.message);
+        } finally {
+          btnPredict.disabled = false;
+        }
+      }
+
+      document.getElementById("btn-preset-high").addEventListener("click", function () {
+        loadPreset("high", true);
+      });
+      document.getElementById("btn-preset-low").addEventListener("click", function () {
+        loadPreset("low", true);
+      });
+      btnPredict.addEventListener("click", runPrediction);
+
+      fetchHealth();
+      loadPreset("high", true);
+    })();
+  </script>
+</body>
+</html>
