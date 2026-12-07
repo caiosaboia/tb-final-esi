@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from src.serving_api.app import create_app
 from src.serving_api.model_service import ModelService, build_prediction, classify_risk
 from src.serving_api.schemas import (
     BatchPredictRequest,
@@ -165,3 +167,141 @@ def test_model_service_degraded_when_artifacts_missing(tmp_path):
     with pytest.raises(RuntimeError) as exc_info:
         service.predict_one(StudentFeatures(**dropout_dict))
     assert "python -m src.modeling.train_champion" in str(exc_info.value)
+
+
+def test_health_ok_with_loaded_model():
+    """C1: GET /health retorna 200 ok com model_version, mlflow_run_id, dataset_version e threshold."""
+    client = TestClient(create_app())
+    resp = client.get("/health")
+    assert resp.status_code == 200
+
+    body = resp.json()
+    metadata = json.loads((RAIZ / "artifacts" / "model_metadata.json").read_text(encoding="utf-8"))
+    assert body["status"] == "ok"
+    assert body["model_loaded"] is True
+    assert body["model_name"] == metadata["model_name"]
+    assert body["model_version"] == metadata["model_version"]
+    assert body["mlflow_run_id"] == metadata["mlflow_run_id"]
+    assert body["dataset_version"] == metadata["dataset_version"]
+    assert body["decision_threshold"] == pytest.approx(metadata["decision_threshold"])
+    assert body["detail"] is None
+
+
+def test_predict_high_and_low_risk_profiles():
+    """C2: POST /predict retorna predicao e campos completos para perfis reais de alto e baixo risco."""
+    client = TestClient(create_app())
+    dropout_dict, graduate_dict = _load_real_student_dicts()
+    metadata = json.loads((RAIZ / "artifacts" / "model_metadata.json").read_text(encoding="utf-8"))
+
+    res_high = client.post("/predict", json=dropout_dict)
+    assert res_high.status_code == 200
+    high_body = res_high.json()
+    assert high_body["prediction"] == "Dropout"
+    assert high_body["target"] == 1
+    assert 0.55 <= high_body["dropout_probability"] <= 1.0
+    assert high_body["decision_threshold"] == pytest.approx(metadata["decision_threshold"])
+    assert high_body["risk_level"] == "alto"
+    assert high_body["model_version"] == metadata["model_version"]
+    assert high_body["mlflow_run_id"] == metadata["mlflow_run_id"]
+
+    res_low = client.post("/predict", json=graduate_dict)
+    assert res_low.status_code == 200
+    low_body = res_low.json()
+    assert low_body["prediction"] == "Graduate"
+    assert low_body["target"] == 0
+    assert 0.0 <= low_body["dropout_probability"] < 0.35
+    assert low_body["decision_threshold"] == pytest.approx(metadata["decision_threshold"])
+    assert low_body["risk_level"] == "baixo"
+    assert low_body["model_version"] == metadata["model_version"]
+    assert low_body["mlflow_run_id"] == metadata["mlflow_run_id"]
+
+
+def test_predict_batch_valid_and_empty_rejected():
+    """C3: POST /predict/batch retorna count e predicoes ordenadas, e rejeita lista vazia com 422."""
+    client = TestClient(create_app())
+    dropout_dict, graduate_dict = _load_real_student_dicts()
+
+    res = client.post("/predict/batch", json={"students": [dropout_dict, graduate_dict]})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["count"] == 2
+    assert len(body["predictions"]) == 2
+    assert body["predictions"][0]["prediction"] == "Dropout"
+    assert body["predictions"][0]["target"] == 1
+    assert body["predictions"][1]["prediction"] == "Graduate"
+    assert body["predictions"][1]["target"] == 0
+
+    empty_res = client.post("/predict/batch", json={"students": []})
+    assert empty_res.status_code == 422
+
+
+def test_predict_strict_validation_422():
+    """C4: POST /predict rejeita campo extra, binario invalido e nota negativa com HTTP 422."""
+    client = TestClient(create_app())
+    dropout_dict, _ = _load_real_student_dicts()
+
+    # Campo extra desconhecido
+    res_extra = client.post("/predict", json={**dropout_dict, "extra_field": 1})
+    assert res_extra.status_code == 422
+
+    # Campo binario com valor 2
+    res_bin = client.post("/predict", json={**dropout_dict, "tuition_fees_up_to_date": 2})
+    assert res_bin.status_code == 422
+
+    # Nota negativa
+    res_neg = client.post("/predict", json={**dropout_dict, "cu_1st_grade": -0.5})
+    assert res_neg.status_code == 422
+
+
+def test_degraded_mode_when_model_missing(tmp_path):
+    """C5: ausencia de model.joblib coloca /health em degraded e retorna 503 em /predict e /predict/batch."""
+    degraded_app = create_app(
+        model_path=tmp_path / "missing.joblib",
+        metadata_path=RAIZ / "artifacts" / "model_metadata.json",
+    )
+    client = TestClient(degraded_app)
+    dropout_dict, _ = _load_real_student_dicts()
+
+    health_res = client.get("/health")
+    assert health_res.status_code == 200
+    health_body = health_res.json()
+    assert health_body["status"] == "degraded"
+    assert health_body["model_loaded"] is False
+    assert "python -m src.modeling.train_champion" in health_body["detail"]
+
+    pred_res = client.post("/predict", json=dropout_dict)
+    assert pred_res.status_code == 503
+    assert "python -m src.modeling.train_champion" in pred_res.json()["detail"]
+
+    batch_res = client.post("/predict/batch", json={"students": [dropout_dict]})
+    assert batch_res.status_code == 503
+    assert "python -m src.modeling.train_champion" in batch_res.json()["detail"]
+
+
+def test_predict_unseen_category_returns_200():
+    """C6: categoria inedita (ex.: course=9999) retorna HTTP 200 sem excecao."""
+    client = TestClient(create_app())
+    _, graduate_dict = _load_real_student_dicts()
+    unseen_payload = {**graduate_dict, "course": 9999}
+
+    res = client.post("/predict", json=unseen_payload)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["prediction"] in ("Dropout", "Graduate")
+    assert body["target"] in (0, 1)
+    assert 0.0 <= body["dropout_probability"] <= 1.0
+
+
+def test_root_fallback_and_docs_endpoints():
+    """T3: GET / retorna HTML 200 com link para /docs e GET /docs retorna Swagger 200."""
+    client = TestClient(create_app())
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert "text/html" in root_res.headers["content-type"]
+    assert "/docs" in root_res.text
+
+    docs_res = client.get("/docs")
+    assert docs_res.status_code == 200
+    assert "text/html" in docs_res.headers["content-type"]
+
