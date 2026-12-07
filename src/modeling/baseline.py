@@ -1,7 +1,7 @@
 #Baseline da Parte 3: Regressao Logistica com pre-processamento no Pipeline.
 
 #Execucao (na raiz do repositorio):
- #python -m src.models.baseline
+ #python -m src.modeling.baseline
 
 #Ainda SEM MLflow: so treina no `train`, avalia em `train` e `val` e imprime.
 #O split `test` fica reservado para a avaliacao final do modelo campeao.
@@ -11,10 +11,10 @@ from __future__ import annotations
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-from src.models.common import (
+from src.modeling.common import (
     calcular_metricas,
     carregar_schema,
-    carregar_todos,
+    carregar_split,
     construir_preprocessador,
     imprimir_metricas,
 )
@@ -40,9 +40,8 @@ def construir_baseline(schema: dict) -> Pipeline:
 
 def main() -> None:
     schema = carregar_schema()
-    dados = carregar_todos(schema)
-    X_train, y_train = dados["train"]
-    X_val, y_val = dados["val"]
+    X_train, y_train = carregar_split("train", schema)
+    X_val, y_val = carregar_split("val", schema)
 
     modelo = construir_baseline(schema)
     modelo.fit(X_train, y_train)
