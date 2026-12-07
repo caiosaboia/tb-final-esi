@@ -1,0 +1,239 @@
+# Roteiro de Demonstracao e Arguicao Oral (10/12/2026)
+
+Guia pratico para reproducao integral dos **3 Modulos Obrigatorios (Partes 1 a 4)** e roteiro cronometrado para a demonstracao ao vivo e arguicao individual da disciplina **Engenharia de Sistemas Inteligentes (CK0444 — UFC)**.
+
+---
+
+## 1. Pre-requisitos e Ambiente Virtual
+
+Na raiz do repositorio (`tb-final-esi`):
+
+```powershell
+# Windows PowerShell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+```bash
+# Linux / macOS
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+## 2. Reproducao Ponta a Ponta (Partes 1 a 4)
+
+Todos os comandos abaixo sao executados a partir da **raiz do repositorio**:
+
+```powershell
+# Parte 1 — Coleta da base bruta UCI 697 e manifesto SHA-256 da camada raw
+python scripts/extract.py
+python scripts/manifest.py
+
+# Parte 2 — Limpeza, recorte anti-leakage (30 features ate o 1o sem., Dropout vs Graduate) e splits Parquet
+python src/data_preparation/preprocess.py
+
+# Parte 3 — Baseline, comparacao de 4 familias no MLflow, treino/tuning do campeao LightGBM e SHAP
+python -m src.modeling.baseline
+python -m src.modeling.experiments
+python -m src.modeling.train_champion
+python -m src.modeling.interpretability
+
+# Suite completa de testes automatizados (Partes 2, 3 e 4)
+pytest tests/test_preprocess.py tests/test_models_common.py tests/test_modeling_pipeline.py tests/test_serving_api.py -v
+
+# Parte 4 — Subir o Modulo de Servico FastAPI (Uvicorn em http://127.0.0.1:8000)
+uvicorn src.serving_api.app:app --reload
+```
+
+### Interfaces locais disponiveis durante a apresentacao
+
+- **Demo Web Interativa (`GET /`):** `http://127.0.0.1:8000/`
+- **Swagger UI (`GET /docs`):** `http://127.0.0.1:8000/docs`
+- **Healthcheck (`GET /health`):** `http://127.0.0.1:8000/health`
+- **MLflow Tracking UI (opcional, em segundo terminal):**
+  ```powershell
+  mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+  ```
+  Acesse `http://127.0.0.1:5000` para inspecionar o experimento `evasao-academica-uci697` e o modelo registrado `evasao-academica-champion`.
+
+---
+
+## 3. Exemplos Prontos de Requisicoes HTTP
+
+Com o servidor `uvicorn src.serving_api.app:app --reload` ativo em `http://127.0.0.1:8000`:
+
+### 3.1 Windows PowerShell (`Invoke-RestMethod`)
+
+#### A) Verificar saude e linhagem do modelo (`GET /health`)
+
+```powershell
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8000/health" | ConvertTo-Json -Depth 4
+```
+
+#### B) Predicao unitaria — Perfil real de Alto Risco (`POST /predict`)
+
+```powershell
+$altoRisco = @{
+  marital_status = 2
+  application_mode = 39
+  application_order = 1
+  course = 9773
+  daytime_evening_attendance = 1
+  previous_qualification = 19
+  previous_qualification_grade = 133.1
+  nationality = 1
+  mothers_qualification = 19
+  fathers_qualification = 19
+  mothers_occupation = 9
+  fathers_occupation = 4
+  admission_grade = 131.0
+  displaced = 0
+  educational_special_needs = 0
+  debtor = 1
+  tuition_fees_up_to_date = 0
+  gender = 1
+  scholarship_holder = 0
+  age_at_enrollment = 42
+  international = 0
+  cu_1st_credited = 0
+  cu_1st_enrolled = 4
+  cu_1st_evaluations = 5
+  cu_1st_approved = 0
+  cu_1st_grade = 0.0
+  cu_1st_without_evaluations = 0
+  unemployment_rate = 13.9
+  inflation_rate = -0.3
+  gdp = 0.79
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/predict" `
+  -ContentType "application/json" -Body $altoRisco | ConvertTo-Json
+```
+
+#### C) Predicao em lote — Alto Risco + Baixo Risco (`POST /predict/batch`)
+
+```powershell
+$lote = @{
+  students = @(
+    @{
+      marital_status = 2; application_mode = 39; application_order = 1; course = 9773
+      daytime_evening_attendance = 1; previous_qualification = 19; previous_qualification_grade = 133.1
+      nationality = 1; mothers_qualification = 19; fathers_qualification = 19
+      mothers_occupation = 9; fathers_occupation = 4; admission_grade = 131.0
+      displaced = 0; educational_special_needs = 0; debtor = 1; tuition_fees_up_to_date = 0
+      gender = 1; scholarship_holder = 0; age_at_enrollment = 42; international = 0
+      cu_1st_credited = 0; cu_1st_enrolled = 4; cu_1st_evaluations = 5
+      cu_1st_approved = 0; cu_1st_grade = 0.0; cu_1st_without_evaluations = 0
+      unemployment_rate = 13.9; inflation_rate = -0.3; gdp = 0.79
+    },
+    @{
+      marital_status = 1; application_mode = 43; application_order = 1; course = 9003
+      daytime_evening_attendance = 1; previous_qualification = 1; previous_qualification_grade = 150.0
+      nationality = 1; mothers_qualification = 2; fathers_qualification = 4
+      mothers_occupation = 4; fathers_occupation = 1; admission_grade = 150.0
+      displaced = 0; educational_special_needs = 0; debtor = 0; tuition_fees_up_to_date = 1
+      gender = 1; scholarship_holder = 0; age_at_enrollment = 35; international = 0
+      cu_1st_credited = 16; cu_1st_enrolled = 18; cu_1st_evaluations = 22
+      cu_1st_approved = 18; cu_1st_grade = 11.67; cu_1st_without_evaluations = 0
+      unemployment_rate = 15.5; inflation_rate = 2.8; gdp = -4.06
+    }
+  )
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/predict/batch" `
+  -ContentType "application/json" -Body $lote | ConvertTo-Json -Depth 5
+```
+
+---
+
+### 3.2 `curl` (Bash / Git Bash / Linux / macOS — em PowerShell use `curl.exe`)
+
+#### A) `GET /health`
+
+```bash
+curl.exe -s http://127.0.0.1:8000/health
+```
+
+#### B) `POST /predict` (Perfil Baixo Risco — `Graduate`)
+
+```bash
+curl.exe -s -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "marital_status": 1, "application_mode": 43, "application_order": 1, "course": 9003,
+    "daytime_evening_attendance": 1, "previous_qualification": 1, "previous_qualification_grade": 150.0,
+    "nationality": 1, "mothers_qualification": 2, "fathers_qualification": 4,
+    "mothers_occupation": 4, "fathers_occupation": 1, "admission_grade": 150.0,
+    "displaced": 0, "educational_special_needs": 0, "debtor": 0, "tuition_fees_up_to_date": 1,
+    "gender": 1, "scholarship_holder": 0, "age_at_enrollment": 35, "international": 0,
+    "cu_1st_credited": 16, "cu_1st_enrolled": 18, "cu_1st_evaluations": 22,
+    "cu_1st_approved": 18, "cu_1st_grade": 11.67, "cu_1st_without_evaluations": 0,
+    "unemployment_rate": 15.5, "inflation_rate": 2.8, "gdp": -4.06
+  }'
+```
+
+#### C) `POST /predict/batch`
+
+```bash
+curl.exe -s -X POST "http://127.0.0.1:8000/predict/batch" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "students": [
+      {
+        "marital_status": 2, "application_mode": 39, "application_order": 1, "course": 9773,
+        "daytime_evening_attendance": 1, "previous_qualification": 19, "previous_qualification_grade": 133.1,
+        "nationality": 1, "mothers_qualification": 19, "fathers_qualification": 19,
+        "mothers_occupation": 9, "fathers_occupation": 4, "admission_grade": 131.0,
+        "displaced": 0, "educational_special_needs": 0, "debtor": 1, "tuition_fees_up_to_date": 0,
+        "gender": 1, "scholarship_holder": 0, "age_at_enrollment": 42, "international": 0,
+        "cu_1st_credited": 0, "cu_1st_enrolled": 4, "cu_1st_evaluations": 5,
+        "cu_1st_approved": 0, "cu_1st_grade": 0.0, "cu_1st_without_evaluations": 0,
+        "unemployment_rate": 13.9, "inflation_rate": -0.3, "gdp": 0.79
+      },
+      {
+        "marital_status": 1, "application_mode": 43, "application_order": 1, "course": 9003,
+        "daytime_evening_attendance": 1, "previous_qualification": 1, "previous_qualification_grade": 150.0,
+        "nationality": 1, "mothers_qualification": 2, "fathers_qualification": 4,
+        "mothers_occupation": 4, "fathers_occupation": 1, "admission_grade": 150.0,
+        "displaced": 0, "educational_special_needs": 0, "debtor": 0, "tuition_fees_up_to_date": 1,
+        "gender": 1, "scholarship_holder": 0, "age_at_enrollment": 35, "international": 0,
+        "cu_1st_credited": 16, "cu_1st_enrolled": 18, "cu_1st_evaluations": 22,
+        "cu_1st_approved": 18, "cu_1st_grade": 11.67, "cu_1st_without_evaluations": 0,
+        "unemployment_rate": 15.5, "inflation_rate": 2.8, "gdp": -4.06
+      }
+    ]
+  }'
+```
+
+---
+
+## 4. Roteiro Cronometrado de 3 Minutos para a Arguicao Oral
+
+Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios e os 4 integrantes:
+
+### Minuto 0:00 – 0:45 | Problema, Recorte Anti-Leakage e Pipeline de Dados (Partes 1 e 2)
+1. Contextualizar o problema: predicao precoce de evasao (`Dropout = 1` vs `Graduate = 0`) logo **apos o encerramento do 1º semestre** na base publica **UCI 697** (4.424 registros brutos).
+2. Destacar as duas decisoes metodologicas centrais (`docs/racional-recorte.md`):
+   - Exclusao de `Enrolled` (alunos sem desfecho consolidado) -> restam **3.630** alunos concluidos/evadidos.
+   - Remocao das **6 colunas do 2º semestre** para eliminar *data leakage* temporal -> contrato fechado em **30 features** (`contracts/feature_schema.json`), versionado com DVC e manifestos SHA-256 (`raw_v1.0.0.json` -> `processed_v1.0.0.json`).
+
+### Minuto 0:45 – 1:45 | Experimentacao MLflow, Campeao LightGBM e Interpretabilidade SHAP (Parte 3)
+1. Mostrar no **MLflow UI** (`http://127.0.0.1:5000`) ou em `artifacts/experiment_report.json` a comparacao justa das 4 familias (`LogisticRegression`, `RandomForest`, `XGBoost`, `LightGBM`) usando `Pipeline` unico (`ColumnTransformer` ajustado exclusivamente em `train`).
+2. Destacar o campeao **LightGBM v1.0.0** (`artifacts/model_metadata.json`):
+   - Tuning e calibracao de limiar feitos apenas em `val` (`decision_threshold = 0.55`).
+   - Avaliacao unica no split `test` (`n = 545`): **F1 = 0.8700**, **ROC-AUC = 0.9529**, **PR-AUC = 0.9447**, **Accuracy = 0.8991**.
+3. Abrir `artifacts/shap_summary.png` e `artifacts/error_analysis.md`: mostrar as **Top 5 features SHAP** (`cu_1st_approved`, `tuition_fees_up_to_date`, `cu_1st_enrolled`, `cu_1st_grade`, `scholarship_holder`) e explicar falsos positivos (alunos vulneraveis no 1º semestre que se recuperaram).
+
+### Minuto 1:45 – 3:00 | Demonstracao ao Vivo da API FastAPI e Validacao Estrita (Parte 4)
+1. Abrir `http://127.0.0.1:8000/` (`GET /`):
+   - Apontar o badge ao vivo de `GET /health` exibindo `status: ok`, `lightgbm`, `v1.0.0`, `decision_threshold: 0.55` e `mlflow_run_id`.
+   - Clicar em **"Alto Risco — Dropout"** -> probabilidade ~99.87%, classe `Dropout`, badge vermelho `Risco alto`.
+   - Clicar em **"Baixo Risco — Graduate"** -> probabilidade ~7.86%, classe `Graduate`, badge verde `Risco baixo`.
+   - Alterar ao vivo `cu_1st_approved` (SHAP #1) e `tuition_fees_up_to_date` (SHAP #2) e clicar em **Calcular Risco de Evasao** para evidenciar na pratica a sensibilidade explicada pelo SHAP.
+2. Clicar no botao **Swagger UI (`/docs`)**:
+   - Mostrar o schema Pydantic v2 estrito (`StudentFeatures` com 30 campos, `extra="forbid"`, limites de dominio e endpoint em lote `POST /predict/batch`).
+   - Mencionar a tolerancia a falhas (modo `degraded` em `/health` + HTTP `503` orientativo se `model.joblib` estiver ausente) e a suite automatizada com **42 testes passando** no `pytest`.
