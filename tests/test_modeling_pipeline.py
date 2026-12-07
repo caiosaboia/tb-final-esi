@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import json
+import re
+import struct
 import subprocess
 from pathlib import Path
 
 import joblib
+import matplotlib.image as mpimg
 import mlflow
 import numpy as np
 import pandas as pd
 import pytest
+import shap
+from sklearn.metrics import confusion_matrix
 
-from src.modeling import experiments, train_champion
+from src.modeling import experiments, interpretability, train_champion
 from src.modeling.common import carregar_schema, carregar_split
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -196,3 +201,171 @@ def test_tunar_campeao_nao_depende_do_split_test():
     assert "C" in best_params
     assert set(val_metrics) == METRIC_KEYS
     assert pipeline.predict_proba(X_val.head(5)).shape == (5, 2)
+
+
+def _validar_estrutura_png(png_path: Path) -> tuple[int, int]:
+    """Valida assinatura PNG, cabecalho IHDR, chunk final IEND e variancia de pixels."""
+    assert png_path.exists(), f"{png_path} nao encontrado"
+    raw = png_path.read_bytes()
+    assert len(raw) > 10_000, f"{png_path} muito pequeno ({len(raw)} bytes) para um grafico real"
+    assert raw.startswith(b"\x89PNG\r\n\x1a\n"), "Cabecalho PNG invalido"
+    assert raw[12:16] == b"IHDR", "Chunk IHDR ausente no PNG"
+    width, height = struct.unpack(">II", raw[16:24])
+    assert width >= 1000 and height >= 500, f"Dimensoes inesperadas do grafico: {width}x{height}"
+    assert raw.endswith(b"IEND\xaeB`\x82"), "Chunk IEND final ausente ou truncado no PNG"
+
+    img = mpimg.imread(png_path)
+    assert img.ndim == 3 and img.shape[0] == height and img.shape[1] == width
+    assert float(np.std(img[..., :3])) > 0.02, "Imagem PNG parece vazia/uniforme"
+    return width, height
+
+
+def test_shap_summary_png_valid(tmp_path):
+    """C8: artifacts/shap_summary.png existe, e PNG valido nao-vazio e reproduzivel por interpretability.py."""
+    shap_png = RAIZ / "artifacts" / "shap_summary.png"
+    _validar_estrutura_png(shap_png)
+
+    # Verifica geracao ponta a ponta por run_interpretability em diretorio temporario
+    out_png = tmp_path / "shap_summary.png"
+    out_md = tmp_path / "error_analysis.md"
+    res = interpretability.run_interpretability(
+        shap_summary_path=out_png,
+        error_analysis_path=out_md,
+    )
+    _validar_estrutura_png(out_png)
+    assert len(res["top_shap_features"]) == 10
+
+
+def test_error_analysis_md_contents():
+    """C9: artifacts/error_analysis.md contem TP/FP/TN/FN exatos em test, top 10 SHAP e perfis FP/FN."""
+    md_path = RAIZ / "artifacts" / "error_analysis.md"
+    assert md_path.exists(), "artifacts/error_analysis.md nao encontrado"
+    conteudo = md_path.read_text(encoding="utf-8")
+    assert len(conteudo.strip()) > 500
+
+    # Calculo independente de ground-truth no split test
+    pipeline = joblib.load(RAIZ / "artifacts" / "model.joblib")
+    metadata = json.loads((RAIZ / "artifacts" / "model_metadata.json").read_text(encoding="utf-8"))
+    schema = carregar_schema()
+    X_test, y_test = carregar_split("test", schema)
+    assert len(X_test) == 545
+
+    threshold = float(metadata["decision_threshold"])
+    y_proba = pipeline.predict_proba(X_test)[:, 1]
+    y_pred = (y_proba >= threshold).astype(int)
+    tn_gt, fp_gt, fn_gt, tp_gt = (int(x) for x in confusion_matrix(y_test, y_pred).ravel())
+    assert tp_gt + fp_gt + tn_gt + fn_gt == len(X_test) == 545
+
+    assert metadata["model_name"] in conteudo
+    assert f"{threshold:.2f}" in conteudo
+
+    # Extrai contagens TP, FP, TN, FN diretamente da tabela da matriz de confusao no Markdown
+    m_tn = re.search(r"\*\*TN\s*=\s*(\d+)\*\*", conteudo)
+    m_fp = re.search(r"\*\*FP\s*=\s*(\d+)\*\*", conteudo)
+    m_fn = re.search(r"\*\*FN\s*=\s*(\d+)\*\*", conteudo)
+    m_tp = re.search(r"\*\*TP\s*=\s*(\d+)\*\*", conteudo)
+    assert all((m_tn, m_fp, m_fn, m_tp)), "Contagens explicitas TP/FP/TN/FN ausentes na matriz"
+
+    tn_md, fp_md, fn_md, tp_md = (
+        int(m_tn.group(1)),
+        int(m_fp.group(1)),
+        int(m_fn.group(1)),
+        int(m_tp.group(1)),
+    )
+    assert (tp_md, fp_md, tn_md, fn_md) == (tp_gt, fp_gt, tn_gt, fn_gt)
+    assert tp_md + fp_md + tn_md + fn_md == len(X_test)
+
+    # Verifica tabela ranqueada de top 10 SHAP contra calculo SHAP independente
+    prep = pipeline.named_steps["prep"]
+    clf = pipeline.named_steps["clf"]
+    X_trans = np.asarray(prep.transform(X_test), dtype=float)
+    fnames = [str(n) for n in prep.get_feature_names_out()]
+    raw_sv = shap.TreeExplainer(clf).shap_values(X_trans)
+    sv = raw_sv[1] if isinstance(raw_sv, list) else (raw_sv[:, :, 1] if raw_sv.ndim == 3 else raw_sv)
+    gt_top10 = sorted(
+        zip(fnames, np.abs(sv).mean(axis=0)),
+        key=lambda item: (-float(item[1]), item[0]),
+    )[:10]
+
+    linhas_shap = re.findall(
+        r"^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([0-9]+\.[0-9]+)`\s*\|",
+        conteudo,
+        flags=re.MULTILINE,
+    )
+    assert len(linhas_shap) >= 10, f"Esperado ao menos 10 features SHAP na tabela, obtido {len(linhas_shap)}"
+    top10_md = linhas_shap[:10]
+    assert [int(r[0]) for r in top10_md] == list(range(1, 11))
+
+    valores_md = [float(r[2]) for r in top10_md]
+    assert valores_md == sorted(valores_md, reverse=True), "Ranking SHAP deve ser nao-crescente"
+    for (_, feat_md, val_md), (feat_gt, val_gt) in zip(top10_md, gt_top10):
+        assert feat_md == feat_gt
+        assert float(val_md) == pytest.approx(float(val_gt), abs=1e-3)
+
+    # Verifica secoes e perfis representativos de Falsos Positivos e Falsos Negativos
+    assert "Falsos Positivos" in conteudo
+    assert "Falsos Negativos" in conteudo
+    for feature_chave in (
+        "cu_1st_approved",
+        "cu_1st_grade",
+        "tuition_fees_up_to_date",
+        "age_at_enrollment",
+    ):
+        assert feature_chave in conteudo
+
+    secao_fp = conteudo.split("## 5. Perfil de Falsos Positivos")[1].split("## 6. Perfil de Falsos Negativos")[0]
+    secao_fn = conteudo.split("## 6. Perfil de Falsos Negativos")[1].split("## 7.")[0]
+
+    probas_fp = [
+        float(p)
+        for p in re.findall(r"^\|\s*`\d+`\s*\|\s*`(0\.\d+|1\.0+)`\s*\|", secao_fp, flags=re.MULTILINE)
+    ]
+    probas_fn = [
+        float(p)
+        for p in re.findall(r"^\|\s*`\d+`\s*\|\s*`(0\.\d+|1\.0+)`\s*\|", secao_fn, flags=re.MULTILINE)
+    ]
+    if fp_gt > 0:
+        assert len(probas_fp) >= min(3, fp_gt)
+        assert all(p >= threshold - 1e-4 for p in probas_fp)
+    if fn_gt > 0:
+        assert len(probas_fn) >= min(3, fn_gt)
+        assert all(p < threshold + 1e-4 for p in probas_fn)
+
+
+def test_interpretability_missing_artifacts_raises(tmp_path):
+    """Edge case: ausencia de model.joblib ou model_metadata.json orienta rodar train_champion."""
+    with pytest.raises(FileNotFoundError) as exc_model:
+        interpretability.run_interpretability(
+            model_path=tmp_path / "model.joblib",
+            metadata_path=RAIZ / "artifacts" / "model_metadata.json",
+        )
+    assert "python -m src.modeling.train_champion" in str(exc_model.value)
+
+    dummy_model = tmp_path / "model.joblib"
+    dummy_model.write_bytes(b"placeholder")
+    with pytest.raises(FileNotFoundError) as exc_meta:
+        interpretability.run_interpretability(
+            model_path=dummy_model,
+            metadata_path=tmp_path / "model_metadata.json",
+        )
+    assert "python -m src.modeling.train_champion" in str(exc_meta.value)
+
+
+def test_calcular_valores_shap_suporta_rf_3d_e_linear_fallback():
+    """Garante compatibilidade SHAP com RandomForest (saida 3D) e LogisticRegression (LinearExplainer)."""
+    schema = carregar_schema()
+    X_train, y_train = carregar_split("train", schema)
+    X_sub, y_sub = X_train.head(100), y_train.head(100)
+    X_eval = X_train.iloc[100:125]
+
+    for family in ("random_forest", "logistic_regression"):
+        _, pipe = train_champion._construir_pipeline_candidato(family, {}, schema)
+        pipe.fit(X_sub, y_sub)
+        sv, X_trans, fnames = interpretability.calcular_valores_shap(
+            pipeline=pipe,
+            X_eval=X_eval,
+            X_background=X_sub,
+        )
+        assert sv.shape == (len(X_eval), len(fnames))
+        assert X_trans.shape == sv.shape
+        assert np.all(np.isfinite(sv))
