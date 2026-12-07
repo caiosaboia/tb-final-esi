@@ -1,0 +1,93 @@
+{
+  "experiment_name": "evasao-academica-uci697",
+  "dataset_version": "1.0.0",
+  "dataset_train_sha256": "1f220f8369d3ccfbed403807afa625e451ffa7f8bb0073a51565e3022beefda6",
+  "selection_metric": "f1",
+  "tie_breakers": [
+    "roc_auc",
+    "pr_auc"
+  ],
+  "champion_model": "lightgbm",
+  "ranking": [
+    {
+      "rank": 1,
+      "model_name": "lightgbm",
+      "mlflow_run_id": "bf98b67a93804bc0bc338a38c3b81ac8",
+      "params": {
+        "model_family": "lightgbm",
+        "escalar_numericas": false,
+        "class_weight": "balanced",
+        "random_state": 42,
+        "verbose": -1
+      },
+      "val_metrics": {
+        "accuracy": 0.8952205882352942,
+        "precision": 0.8714285714285714,
+        "recall": 0.8591549295774648,
+        "f1": 0.8652482269503546,
+        "roc_auc": 0.9394068337517552,
+        "pr_auc": 0.9355928290415194
+      }
+    },
+    {
+      "rank": 2,
+      "model_name": "xgboost",
+      "mlflow_run_id": "7c06d96f8d6845a788c501b69899f6e9",
+      "params": {
+        "model_family": "xgboost",
+        "escalar_numericas": false,
+        "random_state": 42,
+        "eval_metric": "logloss"
+      },
+      "val_metrics": {
+        "accuracy": 0.8915441176470589,
+        "precision": 0.8666666666666667,
+        "recall": 0.8544600938967136,
+        "f1": 0.8605200945626478,
+        "roc_auc": 0.938910400975845,
+        "pr_auc": 0.9360666071317223
+      }
+    },
+    {
+      "rank": 3,
+      "model_name": "random_forest",
+      "mlflow_run_id": "0e3501a202e9457199f20c31bbc5d89a",
+      "params": {
+        "model_family": "random_forest",
+        "escalar_numericas": false,
+        "class_weight": "balanced",
+        "n_estimators": 200,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "val_metrics": {
+        "accuracy": 0.8860294117647058,
+        "precision": 0.861244019138756,
+        "recall": 0.8450704225352113,
+        "f1": 0.8530805687203792,
+        "roc_auc": 0.9364282370962937,
+        "pr_auc": 0.9279301310466972
+      }
+    },
+    {
+      "rank": 4,
+      "model_name": "logistic_regression",
+      "mlflow_run_id": "b2bcc5fb2705410ab6853b95fdc3485f",
+      "params": {
+        "model_family": "logistic_regression",
+        "escalar_numericas": true,
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "random_state": 42
+      },
+      "val_metrics": {
+        "accuracy": 0.8786764705882353,
+        "precision": 0.8266666666666667,
+        "recall": 0.8732394366197183,
+        "f1": 0.8493150684931506,
+        "roc_auc": 0.9445271832404295,
+        "pr_auc": 0.9426510994752995
+      }
+    }
+  ]
+}
