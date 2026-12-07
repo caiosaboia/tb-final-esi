@@ -1,0 +1,62 @@
+{
+  "model_name": "lightgbm",
+  "model_version": "1.0.0",
+  "mlflow_run_id": "f882467151494d49b16151e97006fcd5",
+  "decision_threshold": 0.55,
+  "best_params": {
+    "learning_rate": 0.03,
+    "max_depth": -1,
+    "n_estimators": 300,
+    "num_leaves": 15
+  },
+  "dataset_version": "1.0.0",
+  "dataset_sha256": "1f220f8369d3ccfbed403807afa625e451ffa7f8bb0073a51565e3022beefda6",
+  "val_metrics": {
+    "accuracy": 0.9136029411764706,
+    "precision": 0.9029126213592233,
+    "recall": 0.8732394366197183,
+    "f1": 0.8878281622911695,
+    "roc_auc": 0.9416336893465527,
+    "pr_auc": 0.9412426300346116
+  },
+  "test_metrics": {
+    "accuracy": 0.8990825688073395,
+    "precision": 0.8761904761904762,
+    "recall": 0.863849765258216,
+    "f1": 0.8699763593380615,
+    "roc_auc": 0.9528819503365574,
+    "pr_auc": 0.9447005458883762
+  },
+  "features": [
+    "marital_status",
+    "application_mode",
+    "application_order",
+    "course",
+    "daytime_evening_attendance",
+    "previous_qualification",
+    "previous_qualification_grade",
+    "nationality",
+    "mothers_qualification",
+    "fathers_qualification",
+    "mothers_occupation",
+    "fathers_occupation",
+    "admission_grade",
+    "displaced",
+    "educational_special_needs",
+    "debtor",
+    "tuition_fees_up_to_date",
+    "gender",
+    "scholarship_holder",
+    "age_at_enrollment",
+    "international",
+    "cu_1st_credited",
+    "cu_1st_enrolled",
+    "cu_1st_evaluations",
+    "cu_1st_approved",
+    "cu_1st_grade",
+    "cu_1st_without_evaluations",
+    "unemployment_rate",
+    "inflation_rate",
+    "gdp"
+  ]
+}
