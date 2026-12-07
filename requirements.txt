@@ -9,3 +9,8 @@ pytest
 nbformat
 nbclient
 ipykernel
+mlflow
+xgboost
+lightgbm
+shap
+joblib
