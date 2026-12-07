@@ -22,6 +22,14 @@ data/**
 *.pkl
 *.joblib
 
+# MLflow local & model binaries (JSON/MD/PNG permanecem rastreaveis)
+mlruns/
+mlflow.db
+artifacts/*.joblib
+!artifacts/*.json
+!artifacts/*.md
+!artifacts/*.png
+
 # Environment & IDE
 .env
 .vscode/
