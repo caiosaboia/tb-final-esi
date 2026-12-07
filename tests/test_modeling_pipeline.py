@@ -180,7 +180,7 @@ def test_train_champion_missing_report_raises(tmp_path):
             metadata_path=tmp_path / "artifacts" / "model_metadata.json",
             raiz=tmp_path,
         )
-    assert "python -m src.modeling.experiments" in str(exc_info.value)
+    assert "uv run python -m src.modeling.experiments" in str(exc_info.value)
 
 
 def test_tunar_campeao_nao_depende_do_split_test():
@@ -339,7 +339,7 @@ def test_interpretability_missing_artifacts_raises(tmp_path):
             model_path=tmp_path / "model.joblib",
             metadata_path=RAIZ / "artifacts" / "model_metadata.json",
         )
-    assert "python -m src.modeling.train_champion" in str(exc_model.value)
+    assert "uv run python -m src.modeling.train_champion" in str(exc_model.value)
 
     dummy_model = tmp_path / "model.joblib"
     dummy_model.write_bytes(b"placeholder")
@@ -348,7 +348,7 @@ def test_interpretability_missing_artifacts_raises(tmp_path):
             model_path=dummy_model,
             metadata_path=tmp_path / "model_metadata.json",
         )
-    assert "python -m src.modeling.train_champion" in str(exc_meta.value)
+    assert "uv run python -m src.modeling.train_champion" in str(exc_meta.value)
 
 
 def test_calcular_valores_shap_suporta_rf_3d_e_linear_fallback():

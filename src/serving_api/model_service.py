@@ -19,7 +19,7 @@ from src.serving_api.schemas import (
 RAIZ = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = RAIZ / "artifacts" / "model.joblib"
 DEFAULT_METADATA_PATH = RAIZ / "artifacts" / "model_metadata.json"
-TRAIN_HINT = "python -m src.modeling.train_champion"
+TRAIN_HINT = "uv run python -m src.modeling.train_champion"
 LOW_RISK_CUTOFF = 0.35
 
 

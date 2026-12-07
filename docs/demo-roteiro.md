@@ -4,49 +4,43 @@ Guia pratico para reproducao integral dos **3 Modulos Obrigatorios (Partes 1 a 4
 
 ---
 
-## 1. Pre-requisitos e Ambiente Virtual
+## 1. Pre-requisitos e Ambiente (`uv`)
 
-Na raiz do repositorio (`tb-final-esi`):
+Na raiz do repositorio (`tb-final-esi`), com o **[uv](https://docs.astral.sh/uv/)** instalado (gerencia automaticamente Python `3.13` via `.python-version`, `.venv/` e todas as dependencias travadas em `uv.lock`):
 
 ```powershell
-# Windows PowerShell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+# Windows / Linux / macOS — sincroniza ambiente e dependencias (runtime + dev)
+uv sync
 ```
 
-```bash
-# Linux / macOS
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
+*(Para instalar apenas dependencias de producao sem ferramentas de teste/notebook: `uv sync --no-dev`.)*
 
 ---
 
 ## 2. Reproducao Ponta a Ponta (Partes 1 a 4)
 
-Todos os comandos abaixo sao executados a partir da **raiz do repositorio**:
+Todos os comandos abaixo sao executados a partir da **raiz do repositorio** via `uv run`:
 
 ```powershell
 # Parte 1 — Coleta da base bruta UCI 697 e manifesto SHA-256 da camada raw
-python scripts/extract.py
-python scripts/manifest.py
+uv run python scripts/extract.py
+uv run python scripts/manifest.py
 
 # Parte 2 — Limpeza, recorte anti-leakage (30 features ate o 1o sem., Dropout vs Graduate) e splits Parquet
-python src/data_preparation/preprocess.py
+uv run python src/data_preparation/preprocess.py
+# (ou via DVC: uv run dvc repro)
 
 # Parte 3 — Baseline, comparacao de 4 familias no MLflow, treino/tuning do campeao LightGBM e SHAP
-python -m src.modeling.baseline
-python -m src.modeling.experiments
-python -m src.modeling.train_champion
-python -m src.modeling.interpretability
+uv run python -m src.modeling.baseline
+uv run python -m src.modeling.experiments
+uv run python -m src.modeling.train_champion
+uv run python -m src.modeling.interpretability
 
 # Suite completa de testes automatizados (Partes 2, 3 e 4)
-pytest tests/test_preprocess.py tests/test_models_common.py tests/test_modeling_pipeline.py tests/test_serving_api.py -v
+uv run pytest -v
 
 # Parte 4 — Subir o Modulo de Servico FastAPI (Uvicorn em http://127.0.0.1:8000)
-uvicorn src.serving_api.app:app --reload
+uv run uvicorn src.serving_api.app:app --reload
 ```
 
 ### Interfaces locais disponiveis durante a apresentacao
@@ -56,7 +50,7 @@ uvicorn src.serving_api.app:app --reload
 - **Healthcheck (`GET /health`):** `http://127.0.0.1:8000/health`
 - **MLflow Tracking UI (opcional, em segundo terminal):**
   ```powershell
-  mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+  uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
   ```
   Acesse `http://127.0.0.1:5000` para inspecionar o experimento `evasao-academica-uci697` e o modelo registrado `evasao-academica-champion`.
 
@@ -64,7 +58,7 @@ uvicorn src.serving_api.app:app --reload
 
 ## 3. Exemplos Prontos de Requisicoes HTTP
 
-Com o servidor `uvicorn src.serving_api.app:app --reload` ativo em `http://127.0.0.1:8000`:
+Com o servidor `uv run uvicorn src.serving_api.app:app --reload` ativo em `http://127.0.0.1:8000`:
 
 ### 3.1 Windows PowerShell (`Invoke-RestMethod`)
 

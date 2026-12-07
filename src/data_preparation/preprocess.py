@@ -1,6 +1,6 @@
 """Camada processed: recorte (Dropout x Graduate, 30 features).
 
-Execucao:  python src/data_preparation/preprocess.py
+Execucao:  uv run python src/data_preparation/preprocess.py
 So transformacoes SEM estado (sem fit) acontecem aqui. Scaler, encoder e imputer
 ficam no Pipeline do modelo, ajustados apenas no treino.
 """
@@ -212,7 +212,7 @@ def main():
     if not RAW_CSV.exists():
         print(
             f"Erro: arquivo bruto nao encontrado em {RAW_CSV}. "
-            "Execute primeiro: python scripts/extract.py",
+            "Execute primeiro: uv run python scripts/extract.py",
             file=sys.stderr,
         )
         sys.exit(1)

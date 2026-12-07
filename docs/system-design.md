@@ -11,6 +11,7 @@ Arquitetura oficial do Trabalho Final de **Engenharia de Sistemas Inteligentes (
 
 | Camada / Responsabilidade | Ferramenta Oficial | Vertentes Envolvidas |
 |---------------------------|--------------------|----------------------|
+| Gerenciamento de ambiente Python e lockfile | **uv** (`pyproject.toml` + `uv.lock`) | Todas (1 a 4) |
 | Versionamento de dados e pipeline reprodutivel | **DVC** | Vertentes 1 e 2 |
 | Rastreamento de experimentos, registro e empacotamento de modelos | **MLflow** | Vertente 3 |
 | Servico de inferencia (API REST + Swagger UI) | **FastAPI** | Vertente 4 |
@@ -101,6 +102,9 @@ flowchart LR
 ```text
 tb-final-esi/
 ├── README.md
+├── pyproject.toml              # Dependencias (runtime + dev) e config pytest gerenciados via uv
+├── uv.lock                     # Lockfile deterministico de dependencias (uv sync)
+├── .python-version             # Versao Python padrao do projeto (3.13)
 ├── dvc.yaml                    # Estagios reprodutiveis de dados (Vertentes 1 e 2)
 ├── params.yaml                 # Parametros de recorte, features e treino
 ├── scripts/

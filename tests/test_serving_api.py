@@ -161,12 +161,12 @@ def test_model_service_degraded_when_artifacts_missing(tmp_path):
     assert health.status == "degraded"
     assert health.model_loaded is False
     assert health.detail is not None
-    assert "python -m src.modeling.train_champion" in health.detail
+    assert "uv run python -m src.modeling.train_champion" in health.detail
 
     dropout_dict, _ = _load_real_student_dicts()
     with pytest.raises(RuntimeError) as exc_info:
         service.predict_one(StudentFeatures(**dropout_dict))
-    assert "python -m src.modeling.train_champion" in str(exc_info.value)
+    assert "uv run python -m src.modeling.train_champion" in str(exc_info.value)
 
 
 def test_health_ok_with_loaded_model():
@@ -267,15 +267,15 @@ def test_degraded_mode_when_model_missing(tmp_path):
     health_body = health_res.json()
     assert health_body["status"] == "degraded"
     assert health_body["model_loaded"] is False
-    assert "python -m src.modeling.train_champion" in health_body["detail"]
+    assert "uv run python -m src.modeling.train_champion" in health_body["detail"]
 
     pred_res = client.post("/predict", json=dropout_dict)
     assert pred_res.status_code == 503
-    assert "python -m src.modeling.train_champion" in pred_res.json()["detail"]
+    assert "uv run python -m src.modeling.train_champion" in pred_res.json()["detail"]
 
     batch_res = client.post("/predict/batch", json={"students": [dropout_dict]})
     assert batch_res.status_code == 503
-    assert "python -m src.modeling.train_champion" in batch_res.json()["detail"]
+    assert "uv run python -m src.modeling.train_champion" in batch_res.json()["detail"]
 
 
 def test_predict_unseen_category_returns_200():

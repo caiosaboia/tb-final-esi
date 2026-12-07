@@ -18,27 +18,34 @@ Conforme a especificacao da disciplina, o sistema implementado integra tres modu
 ## Escopo, Base Oficial e Documentacao
 
 - **Problema definido:** Predicao de Evasao Academica no Ensino Superior (classificacao binaria `Dropout` vs `Graduate` apos o 1º semestre) com a base **UCI 697** (*Predict Students' Dropout and Academic Success*, 4.424 alunos, 36 atributos + `Target`).
-- **Stack oficial travada:** **DVC** (versionamento de dados), **MLflow** (experimentos e registro de modelos) e **FastAPI** (modulo de servico/API).
+- **Stack oficial travada:** **uv** (gerenciamento de ambiente e dependencias via `pyproject.toml` + `uv.lock`), **DVC** (versionamento de dados), **MLflow** (experimentos e registro de modelos) e **FastAPI** (modulo de servico/API).
 
 ### Como executar o projeto ponta a ponta (Partes 1 a 4)
 
-Na raiz do repositorio, com o ambiente virtual Python ativo (`pip install -r requirements.txt`):
+Na raiz do repositorio, com o **[uv](https://docs.astral.sh/uv/)** instalado, sincronize o ambiente em um comando:
+
+```bash
+uv sync
+```
+
+Em seguida, execute o pipeline completo:
 
 ```bash
 # Parte 1 — Extracao da base bruta UCI 697 e manifesto SHA-256 (camada raw)
-python scripts/extract.py
-python scripts/manifest.py
+uv run python scripts/extract.py
+uv run python scripts/manifest.py
 
 # Parte 2 — Limpeza, recorte anti-leakage (30 features) e splits Parquet (camada processed)
-python src/data_preparation/preprocess.py
+uv run python src/data_preparation/preprocess.py
+# (ou via DVC: uv run dvc repro)
 
 # Parte 3 — Experimentos MLflow, treino do campeao LightGBM (model.joblib) e analise SHAP
-python -m src.modeling.experiments
-python -m src.modeling.train_champion
-python -m src.modeling.interpretability
+uv run python -m src.modeling.experiments
+uv run python -m src.modeling.train_champion
+uv run python -m src.modeling.interpretability
 
 # Parte 4 — Subir a API FastAPI e a pagina web interativa de demonstracao (http://127.0.0.1:8000)
-uvicorn src.serving_api.app:app --reload
+uv run uvicorn src.serving_api.app:app --reload
 ```
 
 Com o Uvicorn em execucao, acesse `http://127.0.0.1:8000/` para a interface interativa de demonstracao, `http://127.0.0.1:8000/docs` para o Swagger UI e `http://127.0.0.1:8000/health` para o status e linhagem do modelo.
@@ -46,7 +53,7 @@ Com o Uvicorn em execucao, acesse `http://127.0.0.1:8000/` para a interface inte
 Para executar toda a suite de testes automatizados (pipeline de dados, modelos e API FastAPI):
 
 ```bash
-pytest tests/test_preprocess.py tests/test_models_common.py tests/test_modeling_pipeline.py tests/test_serving_api.py -v
+uv run pytest -v
 ```
 
 O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `raw` esta em [data/raw/data.csv.dvc](data/raw/data.csv.dvc) e [data/manifests/raw_v1.0.0.json](data/manifests/raw_v1.0.0.json), e a da camada `processed` em [data/manifests/processed_v1.0.0.json](data/manifests/processed_v1.0.0.json) e [contracts/feature_schema.json](contracts/feature_schema.json).
@@ -66,4 +73,4 @@ O CSV bruto nao e versionado diretamente no Git; a rastreabilidade da camada `ra
 1. **Parte 1 (concluida — PR #1):** extracao da base UCI 697 (`scripts/extract.py`), manifesto `raw_v1.0.0.json`, `.dvc` e `docs/racional-recorte.md`.
 2. **Parte 2 (concluida — PR #3):** EDA, limpeza/recorte (`Dropout` vs `Graduate`, 30 features sem 2º semestre), splits Parquet, `contracts/feature_schema.json`, manifesto `processed_v1.0.0.json` e `dvc.yaml`.
 3. **Parte 3 (concluida — PR #5):** experimentacao comparativa no MLflow (4 familias), selecao e tuning do modelo campeao LightGBM (`threshold = 0.55`, `F1 = 0.8700` no `test`), analise de erros/SHAP (`artifacts/shap_summary.png`, `artifacts/error_analysis.md`) e exportacao do binario (`artifacts/model.joblib` + `artifacts/model_metadata.json`).
-4. **Parte 4 (concluida):** API REST em FastAPI (`/health`, `/predict`, `/predict/batch`, `/docs`), demo interativa em `GET /`, validacao Pydantic estrita, modo degradado, testes automatizados (`tests/test_serving_api.py`) e roteiro de demonstracao (`docs/demo-roteiro.md`).
+4. **Parte 4 (concluida — PR #6):** API REST em FastAPI (`/health`, `/predict`, `/predict/batch`, `/docs`), demo interativa em `GET /`, validacao Pydantic estrita, modo degradado, testes automatizados (`tests/test_serving_api.py`) e roteiro de demonstracao (`docs/demo-roteiro.md`).
