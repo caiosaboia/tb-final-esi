@@ -19,7 +19,36 @@ uv sync
 
 ---
 
-## 2. Reproducao Ponta a Ponta (Partes 1 a 4)
+## 1.1 Execucao com Docker Compose (API + MLflow + Pipeline)
+
+A aplicacao inteira pode ser demonstrada sem instalar Python localmente usando **Docker Compose** (3 servicos: `mlflow` como unico writer SQLite em `:5000`, `api` FastAPI em `:8000` e `pipeline` sob o profile `pipeline`):
+
+```powershell
+# 1. Subir MLflow Tracking/Registry UI (:5000) + API FastAPI e Dashboard 5 Abas (:8000)
+docker compose up --build
+
+# 2. (Opcional via CLI) Executar a pipeline completa em container gerando nova versao de dataset e modelo
+docker compose --profile pipeline run --rm pipeline
+
+# 3. Ou passando versao SemVer e seed explicitos:
+docker compose --profile pipeline run --rm pipeline python -m src.pipeline.runner --dataset-version 1.1.0 --seed 42 --skip-extract
+```
+
+Com os containers ativos:
+
+- **Dashboard Web Multi-Abas (5 Abas):** `http://127.0.0.1:8000/` (inclui a **Aba 5 — Pipeline & Versoes** para disparar `POST /api/pipeline/run`, acompanhar as 5 etapas ao vivo via `GET /api/pipeline/status`, recarregar o modelo via `POST /api/model/reload` e auditar versoes em `GET /api/versions`).
+- **Swagger UI (`/docs`):** `http://127.0.0.1:8000/docs`
+- **MLflow Tracking & Registry UI:** `http://127.0.0.1:5000/`
+
+Para encerrar os containers ao fim da demonstracao:
+
+```powershell
+docker compose down
+```
+
+---
+
+## 2. Reproducao Ponta a Ponta Local com `uv` (Partes 1 a 4)
 
 Todos os comandos abaixo sao executados a partir da **raiz do repositorio** via `uv run`:
 
@@ -49,16 +78,18 @@ uv run uvicorn src.serving_api.app:app --reload
 
 - **Dashboard Web Multi-Abas (`GET /`):** `http://127.0.0.1:8000/`
   1. **Aba 1 — Visao Geral & Arquitetura:** resumo executivo do problema, KPIs reais (`GET /api/overview`) e arquitetura das 4 Partes (`uv` + `DVC` + `MLflow` + `FastAPI`).
-  2. **Aba 2 — Dados, Recorte & EDA (Partes 1 e 2):** linhagem SHA-256 (`raw_v1.0.0.json` e `processed_v1.0.0.json`), splits estratificados (`2.541 / 544 / 545`), recorte anti-*data leakage* e achados da EDA (`93,67%` de evasao entre inadimplentes).
+  2. **Aba 2 — Dados, Recorte & EDA (Partes 1 e 2):** linhagem SHA-256 (`raw_v1.0.0.json` e `processed_v*.json`), splits estratificados (`2.541 / 544 / 545`), recorte anti-*data leakage* e achados da EDA (`93,67%` de evasao entre inadimplentes).
   3. **Aba 3 — Experimentos MLflow, Campeao & SHAP (Parte 3):** comparativo das 4 familias de modelos, matriz de confusao 2x2 no `test` (`TP=184, FP=26, TN=306, FN=29`) e imagem SHAP (`GET /api/artifacts/shap_summary.png`).
   4. **Aba 4 — Simulador ao Vivo (`/predict` & `/predict/batch` — Parte 4):** perfis reais de Alto Risco (`Dropout 99,87%`) e Baixo Risco (`Graduate 7,86%`), controles rapidos SHAP, editor JSON das 30 features e teste em lote (`POST /predict/batch`).
+  5. **Aba 5 — Pipeline & Versoes (MLOps & Governanca):** execucao assincrona de nova versao da pipeline (`POST /api/pipeline/run`), monitoramento visual das 5 etapas (`extract` -> `preprocess` -> `experiments` -> `train_champion` -> `interpretability`) via `GET /api/pipeline/status`, hot-reload do modelo em memoria (`POST /api/model/reload`), link direto para o MLflow UI (`:5000`) e historico completo de datasets e modelos registrados (`GET /api/versions`).
 - **Swagger UI (`GET /docs`):** `http://127.0.0.1:8000/docs`
 - **Healthcheck (`GET /health`):** `http://127.0.0.1:8000/health`
-- **MLflow Tracking UI (opcional, em segundo terminal):**
+- **Catalogo de Versoes (`GET /api/versions`) & Status da Pipeline (`GET /api/pipeline/status`):** `http://127.0.0.1:8000/api/versions` e `http://127.0.0.1:8000/api/pipeline/status`
+- **MLflow Tracking & Registry UI (`http://127.0.0.1:5000/`):** ja sobe automaticamente no `docker compose up --build`, ou localmente em segundo terminal:
   ```powershell
   uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
   ```
-  Acesse `http://127.0.0.1:5000` para inspecionar o experimento `evasao-academica-uci697` e o modelo registrado `evasao-academica-champion`.
+  Acesse `http://127.0.0.1:5000/` para inspecionar o experimento `evasao-academica-uci697` e o modelo registrado `evasao-academica-champion`.
 
 ---
 
@@ -148,6 +179,24 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/predict/batch" `
   -ContentType "application/json" -Body $lote | ConvertTo-Json -Depth 5
 ```
 
+#### D) Versionamento, Pipeline & Hot-Reload (`GET /api/versions`, `POST /api/pipeline/run`, `GET /api/pipeline/status`, `POST /api/model/reload`)
+
+```powershell
+# Consultar catalogo de datasets (raw/processed) e versoes no MLflow Model Registry
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8000/api/versions" | ConvertTo-Json -Depth 5
+
+# Disparar nova execucao assincrona da pipeline (retorna 202 Accepted)
+$runReq = @{ dataset_version = "1.1.0"; seed = 42; skip_extract = $true } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/pipeline/run" `
+  -ContentType "application/json" -Body $runReq | ConvertTo-Json -Depth 4
+
+# Consultar progresso das 5 etapas
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8000/api/pipeline/status" | ConvertTo-Json -Depth 4
+
+# Recarregar modelo campeao em memoria sem reiniciar a API
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/model/reload" | ConvertTo-Json -Depth 4
+```
+
 ---
 
 ### 3.2 `curl` (Bash / Git Bash / Linux / macOS — em PowerShell use `curl.exe`)
@@ -215,7 +264,7 @@ curl.exe -s -X POST "http://127.0.0.1:8000/predict/batch" \
 
 *(Para a apresentacao completa de 10–12 minutos com falas individuais dos 4 integrantes e 12 perguntas e respostas da arguicao, consulte [docs/roteiro-apresentacao.md](roteiro-apresentacao.md).)*
 
-Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios pelas 4 abas do Dashboard em `http://127.0.0.1:8000/`:
+Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios pelas 5 abas do Dashboard em `http://127.0.0.1:8000/`:
 
 ### Minuto 0:00 – 0:45 | Problema, Recorte Anti-Leakage e Pipeline de Dados (Abas 1 e 2 — Partes 1 e 2)
 1. Contextualizar o problema: predicao precoce de evasao (`Dropout = 1` vs `Graduate = 0`) logo **apos o encerramento do 1º semestre** na base publica **UCI 697** (4.424 registros brutos).
@@ -236,6 +285,6 @@ Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios pelas 4 abas do Dash
    - Clicar em **"Alto Risco — Dropout"** -> probabilidade ~99.87%, classe `Dropout`, badge vermelho `Risco alto`.
    - Clicar em **"Baixo Risco — Graduate"** -> probabilidade ~7.86%, classe `Graduate`, badge verde `Risco baixo`.
    - Alterar ao vivo `cu_1st_approved` (SHAP #1) e `tuition_fees_up_to_date` (SHAP #2) e clicar em **Calcular Risco de Evasao**, seguido do botao de **teste em lote (`POST /predict/batch`)** para demonstrar os dois perfis processados juntos.
-2. Clicar no botao **Swagger UI (`/docs`)**:
-   - Mostrar o schema Pydantic v2 estrito (`StudentFeatures` com 30 campos, `extra="forbid"`, limites de dominio e endpoint em lote `POST /predict/batch`).
-   - Mencionar a tolerancia a falhas (modo `degraded` em `/health` + HTTP `503` orientativo se `model.joblib` estiver ausente) e a suite automatizada com **42 testes passando** no `pytest`.
+2. Abrir a **Aba 5 — Pipeline & Versoes** e o **Swagger UI (`/docs`)**:
+   - Mostrar o historico auditavel de datasets (`raw_v*.json`, `processed_v*.json`) e de modelos no MLflow Registry (`evasao-academica-champion v1, v2, ...`), o fluxo explicito das 5 etapas (`POST /api/pipeline/run` + `GET /api/pipeline/status`) e o hot-reload (`POST /api/model/reload`).
+   - No `/docs`, mostrar o schema Pydantic v2 estrito (`StudentFeatures` com 30 campos, `extra="forbid"`, limites de dominio), tolerancia a falhas (modo `degraded` em `/health` + HTTP `503` orientativo se `model.joblib` estiver ausente) e a suite automatizada completa (`48+` testes passando no `pytest`).
