@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -27,10 +28,56 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RAIZ = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = RAIZ / "data" / "processed"
+MANIFESTS_DIR = RAIZ / "data" / "manifests"
 SCHEMA_PATH = RAIZ / "contracts" / "feature_schema.json"
-PROCESSED_MANIFEST = RAIZ / "data" / "manifests" / "processed_v1.0.0.json"
+PROCESSED_MANIFEST = MANIFESTS_DIR / "processed_v1.0.0.json"
+
+PROCESSED_MANIFEST_RE = re.compile(r"^processed_v(\d+)\.(\d+)\.(\d+)\.json$")
+RAW_MANIFEST_RE = re.compile(r"^raw_v(\d+)\.(\d+)\.(\d+)\.json$")
 
 SPLITS = ("train", "val", "test")
+
+
+def _parse_manifest_version(name: str, pattern: re.Pattern[str]) -> tuple[int, int, int] | None:
+    match = pattern.match(name)
+    if not match:
+        return None
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
+def listar_manifestos_processed(manifests_dir: Path = MANIFESTS_DIR) -> list[Path]:
+    """Lista manifestos processed_vX.Y.Z.json ordenados por (major, minor, patch)."""
+    manifests_path = Path(manifests_dir)
+    if not manifests_path.is_dir():
+        return []
+    encontrados: list[tuple[tuple[int, int, int], Path]] = []
+    for entry in manifests_path.iterdir():
+        if not entry.is_file():
+            continue
+        ver = _parse_manifest_version(entry.name, PROCESSED_MANIFEST_RE)
+        if ver is not None:
+            encontrados.append((ver, entry))
+    encontrados.sort(key=lambda item: item[0])
+    return [item[1] for item in encontrados]
+
+
+def resolver_manifesto_processed_mais_recente(manifests_dir: Path = MANIFESTS_DIR) -> Path:
+    """Retorna o manifesto processed mais recente por semver (fallback processed_v1.0.0.json)."""
+    manifestos = listar_manifestos_processed(manifests_dir)
+    if manifestos:
+        return manifestos[-1]
+    return Path(manifests_dir) / "processed_v1.0.0.json"
+
+
+def proxima_versao_minor(manifests_dir: Path = MANIFESTS_DIR) -> str:
+    """Calcula o proximo bump minor (major, minor + 1, 0) ou '1.0.0' se nao houver manifestos."""
+    manifestos = listar_manifestos_processed(manifests_dir)
+    if not manifestos:
+        return "1.0.0"
+    ver = _parse_manifest_version(manifestos[-1].name, PROCESSED_MANIFEST_RE)
+    assert ver is not None
+    major, minor, _ = ver
+    return f"{major}.{minor + 1}.0"
 
 
 def carregar_schema(path: Path = SCHEMA_PATH) -> dict:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import threading
 from typing import Literal
 
 import joblib
@@ -76,6 +77,7 @@ class ModelService:
         self.metadata_path = _resolve_path(
             metadata_path, "METADATA_PATH", DEFAULT_METADATA_PATH
         )
+        self._lock = threading.RLock()
         self.loaded: bool = False
         self.pipeline = None
         self.metadata: dict | None = None
@@ -83,81 +85,116 @@ class ModelService:
         self._load()
 
     def _load(self) -> None:
-        missing = [
-            str(p) for p in (self.model_path, self.metadata_path) if not p.exists()
-        ]
-        if missing:
-            self.loaded = False
-            self.detail = (
-                f"Artefato(s) ausente(s): {', '.join(missing)}. "
-                f"Execute `{TRAIN_HINT}` para gerar o modelo campeao."
-            )
-            return
+        with self._lock:
+            missing = [
+                str(p) for p in (self.model_path, self.metadata_path) if not p.exists()
+            ]
+            if missing:
+                self.loaded = False
+                self.pipeline = None
+                self.metadata = None
+                self.detail = (
+                    f"Artefato(s) ausente(s): {', '.join(missing)}. "
+                    f"Execute `{TRAIN_HINT}` para gerar o modelo campeao."
+                )
+                return
 
-        try:
-            metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
-            pipeline = joblib.load(self.model_path)
-            required_keys = (
-                "model_name",
-                "model_version",
-                "mlflow_run_id",
-                "dataset_version",
-                "decision_threshold",
-                "features",
-            )
-            absent = [k for k in required_keys if k not in metadata]
-            if absent:
-                raise ValueError(f"Chaves ausentes em model_metadata.json: {absent}")
-        except Exception as exc:  # pragma: no cover - falha inesperada de leitura
-            self.loaded = False
-            self.pipeline = None
-            self.metadata = None
-            self.detail = (
-                f"Falha ao carregar modelo/metadados ({exc}). "
-                f"Execute `{TRAIN_HINT}` para regenerar os artefatos."
-            )
-            return
+            try:
+                metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
+                pipeline = joblib.load(self.model_path)
+                required_keys = (
+                    "model_name",
+                    "model_version",
+                    "mlflow_run_id",
+                    "dataset_version",
+                    "decision_threshold",
+                    "features",
+                )
+                absent = [k for k in required_keys if k not in metadata]
+                if absent:
+                    raise ValueError(f"Chaves ausentes em model_metadata.json: {absent}")
+            except Exception as exc:  # pragma: no cover - falha inesperada de leitura
+                self.loaded = False
+                self.pipeline = None
+                self.metadata = None
+                self.detail = (
+                    f"Falha ao carregar modelo/metadados ({exc}). "
+                    f"Execute `{TRAIN_HINT}` para regenerar os artefatos."
+                )
+                return
 
-        self.metadata = metadata
-        self.pipeline = pipeline
-        self.loaded = True
-        self.detail = None
+            self.metadata = metadata
+            self.pipeline = pipeline
+            self.loaded = True
+            self.detail = None
+
+    def reload(self) -> HealthResponse:
+        """Recarrega modelo e metadados do disco de forma thread-safe."""
+        with self._lock:
+            self._load()
+            return self.get_health()
+
+    def get_metadata_snapshot(self) -> dict | None:
+        """Retorna snapshot dos metadados atuais sob lock."""
+        with self._lock:
+            return dict(self.metadata) if self.metadata is not None else None
 
     def get_health(self) -> HealthResponse:
         """Retorna estado de saude da API e linhagem do modelo quando carregado."""
-        if not self.loaded or self.metadata is None:
+        with self._lock:
+            loaded = self.loaded
+            metadata = self.metadata
+            detail = self.detail
+
+        if not loaded or metadata is None:
             return HealthResponse(
                 status="degraded",
                 model_loaded=False,
-                detail=self.detail,
+                detail=detail,
             )
+
+        raw_reg_ver = metadata.get("registry_version")
+        registry_version = int(raw_reg_ver) if raw_reg_ver is not None else None
+        trained_at = (
+            str(metadata["trained_at"])
+            if metadata.get("trained_at") is not None
+            else None
+        )
         return HealthResponse(
             status="ok",
             model_loaded=True,
-            model_name=str(self.metadata["model_name"]),
-            model_version=str(self.metadata["model_version"]),
-            mlflow_run_id=str(self.metadata["mlflow_run_id"]),
-            dataset_version=str(self.metadata["dataset_version"]),
-            decision_threshold=float(self.metadata["decision_threshold"]),
+            model_name=str(metadata["model_name"]),
+            model_version=str(metadata["model_version"]),
+            mlflow_run_id=str(metadata["mlflow_run_id"]),
+            dataset_version=str(metadata["dataset_version"]),
+            decision_threshold=float(metadata["decision_threshold"]),
+            registry_version=registry_version,
+            trained_at=trained_at,
             detail=None,
         )
 
     def predict_batch(self, students: list[StudentFeatures]) -> list[PredictionResponse]:
         """Executa inferencia em lote preservando a ordem exata das colunas de treino."""
-        if not self.loaded or self.pipeline is None or self.metadata is None:
+        with self._lock:
+            loaded = self.loaded
+            pipeline = self.pipeline
+            metadata = self.metadata
+            detail = self.detail
+
+        if not loaded or pipeline is None or metadata is None:
             raise RuntimeError(
-                self.detail
+                detail
                 or f"Modelo nao carregado. Execute `{TRAIN_HINT}` para gerar o modelo."
             )
 
-        feature_order: list[str] = list(self.metadata["features"])
+        feature_order: list[str] = list(metadata["features"])
         rows = [student.model_dump() for student in students]
         df = pd.DataFrame(rows, columns=feature_order)
 
-        probabilities = self.pipeline.predict_proba(df)[:, 1]
-        threshold = float(self.metadata["decision_threshold"])
-        model_version = str(self.metadata["model_version"])
-        mlflow_run_id = str(self.metadata["mlflow_run_id"])
+        probabilities = pipeline.predict_proba(df)[:, 1]
+        threshold = float(metadata["decision_threshold"])
+        model_version = str(metadata["model_version"])
+        mlflow_run_id = str(metadata["mlflow_run_id"])
 
         return [
             build_prediction(

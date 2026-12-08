@@ -6,6 +6,8 @@ Execucao (na raiz do repositorio):
 
 from __future__ import annotations
 
+import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -14,6 +16,7 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import joblib
 import mlflow
+from mlflow.tracking import MlflowClient
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
@@ -201,10 +204,11 @@ def train_champion(
     report_path: Path = REPORT_PATH,
     processed_dir: Path = PROCESSED_DIR,
     schema_path: Path = SCHEMA_PATH,
-    manifest_path: Path = PROCESSED_MANIFEST,
+    manifest_path: Path | None = None,
     model_path: Path = MODEL_PATH,
     metadata_path: Path = METADATA_PATH,
     raiz: Path = RAIZ,
+    seed: int = SEED,
 ) -> dict:
     """Executa tuning em val, avaliacao unica em test, log no MLflow e exportacao."""
     report_path = Path(report_path)
@@ -220,7 +224,7 @@ def train_champion(
     schema = carregar_schema(schema_path)
     X_train, y_train = carregar_split("train", schema, processed_dir)
     X_val, y_val = carregar_split("val", schema, processed_dir)
-    linhagem = carregar_linhagem(manifest_path)
+    linhagem = carregar_linhagem(manifest_path=manifest_path, raiz=raiz)
 
     (
         pipeline,
@@ -235,7 +239,7 @@ def train_champion(
         y_train=y_train,
         X_val=X_val,
         y_val=y_val,
-        seed=SEED,
+        seed=seed,
     )
 
     # Avaliacao unica no split test com hiperparametros e threshold ja travados
@@ -246,7 +250,7 @@ def train_champion(
         for k, v in calcular_metricas(y_test, y_test_proba, limiar=decision_threshold).items()
     }
 
-    configurar_mlflow(EXPERIMENT_NAME, raiz)
+    tracking_uri = configurar_mlflow(EXPERIMENT_NAME, raiz)
     with mlflow.start_run(run_name=f"champion-{champion_model}") as run:
         mlflow.set_tags(
             {
@@ -262,7 +266,7 @@ def train_champion(
                 "model_family": champion_model,
                 "escalar_numericas": escalar,
                 "decision_threshold": decision_threshold,
-                "random_state": SEED,
+                "random_state": seed,
                 **best_params,
             }
         )
@@ -280,14 +284,28 @@ def train_champion(
         )
         mlflow_run_id = run.info.run_id
 
+    registry_version: int | None = None
+    try:
+        client = MlflowClient(tracking_uri=tracking_uri)
+        versions = client.search_model_versions(f"name='{REGISTERED_MODEL_NAME}'")
+        matching = [int(mv.version) for mv in versions if mv.run_id == mlflow_run_id]
+        if matching:
+            registry_version = max(matching)
+    except Exception:
+        registry_version = None
+
     model_path = Path(model_path)
     model_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, model_path)
+    model_tmp = model_path.with_name(f"{model_path.name}.tmp")
+    joblib.dump(pipeline, model_tmp)
+    os.replace(model_tmp, model_path)
 
     features = [f["name"] for f in schema["features"]]
     metadata = {
         "model_name": champion_model,
         "model_version": MODEL_VERSION,
+        "registry_version": registry_version,
+        "trained_at": datetime.now(timezone.utc).isoformat(),
         "mlflow_run_id": mlflow_run_id,
         "decision_threshold": decision_threshold,
         "best_params": best_params,
@@ -300,15 +318,17 @@ def train_champion(
 
     metadata_path = Path(metadata_path)
     metadata_path.parent.mkdir(parents=True, exist_ok=True)
-    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    metadata_tmp = metadata_path.with_name(f"{metadata_path.name}.tmp")
+    metadata_tmp.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    os.replace(metadata_tmp, metadata_path)
 
     imprimir_metricas(f"champion/{champion_model}/val", val_metrics)
     imprimir_metricas(f"champion/{champion_model}/test", test_metrics)
     return metadata
 
 
-def main() -> None:
-    metadata = train_champion()
+def main(seed: int = SEED) -> None:
+    metadata = train_champion(seed=seed)
     print(
         f"Campeao '{metadata['model_name']}' v{metadata['model_version']} "
         f"(threshold={metadata['decision_threshold']:.2f}, run_id={metadata['mlflow_run_id']})"
@@ -318,4 +338,14 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Treina, tuna e registra o modelo campeao no MLflow."
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=SEED,
+        help="Seed aleatoria para tuning e estimador campeao.",
+    )
+    args = parser.parse_args()
+    main(seed=args.seed)

@@ -5,9 +5,13 @@ So transformacoes SEM estado (sem fit) acontecem aqui. Scaler, encoder e imputer
 ficam no Pipeline do modelo, ajustados apenas no treino.
 """
 
+from datetime import datetime, timezone
 from pathlib import Path
+import argparse
 import hashlib
 import json
+import os
+import re
 import sys
 
 import pandas as pd
@@ -189,6 +193,7 @@ def construir_manifesto(
 
     return {
         "version": str(p["version"]),
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "seed": int(p["seed"]),
         "classes_mantidas": list(p["classes_mantidas"]),
         "classe_positiva": p["classe_positiva"],
@@ -208,7 +213,17 @@ def construir_manifesto(
     }
 
 
-def main():
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f"{path.name}.tmp")
+    tmp_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(tmp_path, path)
+
+
+def main(version: str | None = None, seed: int | None = None) -> None:
     if not RAW_CSV.exists():
         print(
             f"Erro: arquivo bruto nao encontrado em {RAW_CSV}. "
@@ -218,9 +233,18 @@ def main():
         sys.exit(1)
 
     p = yaml.safe_load((RAIZ / "params.yaml").read_text(encoding="utf-8"))["prepare"]
+    if version is not None:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", str(version)):
+            raise ValueError(
+                f"Versao invalida: {version!r}. Use formato semver X.Y.Z (ex: 1.1.0)."
+            )
+        p["version"] = str(version)
+    if seed is not None:
+        p["seed"] = int(seed)
+
     val_size = float(p["split"]["val_size"])
     test_size = float(p["split"]["test_size"])
-    seed = int(p["seed"])
+    seed_val = int(p["seed"])
 
     _validar_split_sizes(val_size, test_size)
 
@@ -229,7 +253,7 @@ def main():
     n_filtered = int(df_raw[TARGET_RAW].isin(p["classes_mantidas"]).sum())
     df = limpar(df_raw, p)
 
-    train_df, val_df, test_df = dividir_estratificado(df, val_size, test_size, seed)
+    train_df, val_df, test_df = dividir_estratificado(df, val_size, test_size, seed_val)
 
     processed_dir = RAIZ / "data" / "processed"
     processed_dir.mkdir(parents=True, exist_ok=True)
@@ -241,12 +265,10 @@ def main():
         splits_saved[nome] = (destino, split_df)
 
     schema_path = RAIZ / "contracts" / "feature_schema.json"
-    schema_path.parent.mkdir(parents=True, exist_ok=True)
     schema = construir_feature_schema(p)
-    schema_path.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_json_atomic(schema_path, schema)
 
     manifest_path = RAIZ / "data" / "manifests" / f"processed_v{p['version']}.json"
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     counts = {
         "raw_rows": int(n_raw),
         "filtered_rows": int(n_filtered),
@@ -254,7 +276,7 @@ def main():
         "duplicates_removed": int(n_filtered - len(df)),
     }
     manifesto = construir_manifesto(p, RAIZ, RAW_CSV, counts, splits_saved)
-    manifest_path.write_text(json.dumps(manifesto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_json_atomic(manifest_path, manifesto)
 
     for nome, (destino, split_df) in splits_saved.items():
         print(
@@ -264,4 +286,20 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Gera splits processed estratificados e manifesto versionado."
+    )
+    parser.add_argument(
+        "--version",
+        type=str,
+        default=None,
+        help="Versao semver do dataset processed (ex: 1.1.0).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Seed aleatoria para o split estratificado.",
+    )
+    args = parser.parse_args()
+    main(version=args.version, seed=args.seed)

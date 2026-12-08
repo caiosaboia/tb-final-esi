@@ -143,4 +143,105 @@ class HealthResponse(BaseModel):
     mlflow_run_id: str | None = None
     dataset_version: str | None = None
     decision_threshold: float | None = None
+    registry_version: int | None = None
+    trained_at: str | None = None
     detail: str | None = None
+
+
+class PipelineRunRequest(BaseModel):
+    """Parametros opcionais para execucao da pipeline ponta a ponta via API."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_version: str | None = Field(
+        default=None,
+        pattern=r"^\d+\.\d+\.\d+$",
+        description="Versao semver do dataset processed (ex: 1.1.0); omitir para auto-bump minor.",
+    )
+    seed: int = Field(
+        default=42,
+        ge=0,
+        le=2_147_483_647,
+        description="Seed aleatoria para split estratificado e modelos.",
+    )
+    skip_extract: bool = Field(
+        default=True,
+        description="Pula download raw se data/raw/data.csv ja existir.",
+    )
+
+
+class PipelineStageStatus(BaseModel):
+    """Estado individual de uma etapa da pipeline MLOps."""
+
+    name: str
+    status: Literal["pending", "running", "completed", "failed", "skipped"]
+    started_at: str | None = None
+    finished_at: str | None = None
+    duration_seconds: float | None = None
+    detail: str | None = None
+
+
+class PipelineStatusResponse(BaseModel):
+    """Estado consolidado de execucao da pipeline MLOps."""
+
+    run_id: str | None = None
+    status: Literal["idle", "running", "completed", "failed"]
+    dataset_version: str | None = None
+    seed: int | None = None
+    skip_extract: bool | None = None
+    current_stage: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
+    error: str | None = None
+    stages: list[PipelineStageStatus] = Field(default_factory=list)
+
+
+class DatasetManifestSummary(BaseModel):
+    """Resumo de um manifesto de dataset (raw ou processed)."""
+
+    layer: Literal["raw", "processed"]
+    version: str
+    filename: str
+    created_at: str | None = None
+    rows: int | None = None
+    n_features: int | None = None
+    seed: int | None = None
+    sha256: str | None = None
+    train_sha256: str | None = None
+    val_rows: int | None = None
+    test_rows: int | None = None
+
+
+class ModelRegistryVersionSummary(BaseModel):
+    """Resumo de uma versao registrada no MLflow Model Registry."""
+
+    name: str
+    version: int
+    run_id: str | None = None
+    stage: str | None = None
+    status: str | None = None
+    created_at: str | None = None
+    model_family: str | None = None
+    dataset_version: str | None = None
+    decision_threshold: float | None = None
+    val_f1: float | None = None
+    test_f1: float | None = None
+    is_serving: bool = False
+
+
+class VersionsResponse(BaseModel):
+    """Catalogo consolidado de versoes de datasets e modelos registrados."""
+
+    datasets: list[DatasetManifestSummary] = Field(default_factory=list)
+    raw_datasets: list[DatasetManifestSummary] = Field(default_factory=list)
+    processed_datasets: list[DatasetManifestSummary] = Field(default_factory=list)
+    active_dataset_version: str | None = None
+    next_dataset_version: str
+    registered_model_name: str
+    serving_model_version: str | None = None
+    serving_registry_version: int | None = None
+    serving_run_id: str | None = None
+    registry_versions: list[ModelRegistryVersionSummary] = Field(default_factory=list)
+    mlflow_tracking_uri: str | None = None
+    mlflow_ui_url: str | None = None
+    mlflow_error: str | None = None
