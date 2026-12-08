@@ -62,8 +62,8 @@ def carregar_split(
     if not caminho.exists():
         raise FileNotFoundError(
             f"{caminho} nao encontrado. Gere a camada processed com:\n"
-            "  python scripts/extract.py\n"
-            "  python src/data_preparation/preprocess.py   (ou: dvc repro)"
+            "  uv run python scripts/extract.py\n"
+            "  uv run python src/data_preparation/preprocess.py   (ou: uv run dvc repro)"
         )
 
     df = pd.read_parquet(caminho)

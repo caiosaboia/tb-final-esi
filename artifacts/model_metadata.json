@@ -1,7 +1,7 @@
 {
   "model_name": "lightgbm",
   "model_version": "1.0.0",
-  "mlflow_run_id": "f882467151494d49b16151e97006fcd5",
+  "mlflow_run_id": "8d1f2989cde04a5cae5cc612f25feeca",
   "decision_threshold": 0.55,
   "best_params": {
     "learning_rate": 0.03,

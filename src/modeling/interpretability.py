@@ -1,7 +1,7 @@
 """Interpretabilidade SHAP e analise de erros do modelo campeao no split test.
 
 Execucao (na raiz do repositorio):
-    python -m src.modeling.interpretability
+    uv run python -m src.modeling.interpretability
 """
 
 from __future__ import annotations
@@ -650,14 +650,14 @@ def run_interpretability(
     if not model_path.exists():
         raise FileNotFoundError(
             f"{model_path} nao encontrado. Execute primeiro:\n"
-            "  python -m src.modeling.train_champion"
+            "  uv run python -m src.modeling.train_champion"
         )
 
     metadata_path = Path(metadata_path)
     if not metadata_path.exists():
         raise FileNotFoundError(
             f"{metadata_path} nao encontrado. Execute primeiro:\n"
-            "  python -m src.modeling.train_champion"
+            "  uv run python -m src.modeling.train_champion"
         )
 
     pipeline: Pipeline = joblib.load(model_path)

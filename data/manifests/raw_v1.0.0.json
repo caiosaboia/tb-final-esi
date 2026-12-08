@@ -1,7 +1,7 @@
 {
   "versao": "v1.0.0",
   "origem": "https://archive.ics.uci.edu/static/public/697/data.csv",
-  "data_coleta": "2026-12-04",
+  "data_coleta": "2026-12-08",
   "filtros": "nenhum (dado bruto completo)",
   "linhas": 4424,
   "colunas": 37,

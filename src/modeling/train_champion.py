@@ -1,7 +1,7 @@
 """Treino do modelo campeao, tuning, threshold, registro no MLflow e exportacao.
 
 Execucao (na raiz do repositorio):
-    python -m src.modeling.train_champion
+    uv run python -m src.modeling.train_champion
 """
 
 from __future__ import annotations
@@ -211,7 +211,7 @@ def train_champion(
     if not report_path.exists():
         raise FileNotFoundError(
             f"{report_path} nao encontrado. Execute primeiro:\n"
-            "  python -m src.modeling.experiments"
+            "  uv run python -m src.modeling.experiments"
         )
 
     report = json.loads(report_path.read_text(encoding="utf-8"))

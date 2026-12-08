@@ -218,7 +218,7 @@ def test_processed_manifest_lineage(prepared_outputs):
 
 
 def test_missing_raw_exits_with_extract_hint(tmp_path):
-    """C5: ausencia de data/raw/data.csv encerra com codigo != 0 e orienta python scripts/extract.py."""
+    """C5: ausencia de data/raw/data.csv encerra com codigo != 0 e orienta uv run python scripts/extract.py."""
     missing_csv = tmp_path / "data" / "raw" / "data.csv"
     script = (
         "import pathlib; "
@@ -234,7 +234,7 @@ def test_missing_raw_exits_with_extract_hint(tmp_path):
     )
     output = result.stdout + "\n" + result.stderr
     assert result.returncode == 1
-    assert "python scripts/extract.py" in output
+    assert "uv run python scripts/extract.py" in output
     assert "FileNotFoundError" not in output
 
 
@@ -269,16 +269,44 @@ def test_invalid_split_sizes_raises_value_error(tmp_path, monkeypatch):
     assert not (tmp_path / "contracts").exists()
 
 
-def test_requirements_declares_pipeline_deps():
-    """C6: requirements.txt declara todas as dependencias obrigatorias do pipeline."""
-    req_path = RAIZ / "requirements.txt"
-    assert req_path.exists()
+def test_pyproject_declares_pipeline_deps_and_uv_lock():
+    """C6: pyproject.toml declara todas as dependencias obrigatorias e uv.lock/.python-version existem."""
+    import re
+    import tomllib
+
+    pyproject_path = RAIZ / "pyproject.toml"
+    assert pyproject_path.exists()
+    assert (RAIZ / "uv.lock").exists()
+    assert (RAIZ / ".python-version").exists()
+    assert not (RAIZ / "requirements.txt").exists()
+
+    cfg = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+    raw_deps = list(cfg["project"]["dependencies"]) + list(
+        cfg.get("dependency-groups", {}).get("dev", [])
+    )
     declared = {
-        line.strip().split("==")[0].split(">=")[0].split("<=")[0].lower()
-        for line in req_path.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.strip().startswith("#")
+        re.split(r"[<>=!~;\[\s]", dep.strip(), maxsplit=1)[0].lower()
+        for dep in raw_deps
+        if dep.strip()
     }
-    expected = {"pandas", "pyarrow", "pyyaml", "scikit-learn", "dvc", "matplotlib", "seaborn"}
+    expected = {
+        "pandas",
+        "pyarrow",
+        "pyyaml",
+        "scikit-learn",
+        "dvc",
+        "matplotlib",
+        "seaborn",
+        "mlflow",
+        "xgboost",
+        "lightgbm",
+        "shap",
+        "joblib",
+        "fastapi",
+        "uvicorn",
+        "pytest",
+        "httpx",
+    }
     assert expected.issubset(declared)
 
 
