@@ -326,3 +326,45 @@ def test_e2e_live_uvicorn_server_all_endpoints():
             proc.stdout.close()
         if proc.stderr is not None:
             proc.stderr.close()
+
+
+def test_github_actions_cicd_workflow_valid() -> None:
+    """Valida a estrutura do workflow .github/workflows/ci-cd.yml (jobs ci e release)."""
+    import yaml
+
+    wf_path = RAIZ / ".github" / "workflows" / "ci-cd.yml"
+    assert wf_path.exists(), "Workflow .github/workflows/ci-cd.yml nao encontrado"
+
+    raw_text = wf_path.read_text(encoding="utf-8")
+    wf = yaml.safe_load(raw_text)
+    triggers = wf.get("on", wf.get(True))
+    assert isinstance(triggers, dict)
+    assert "push" in triggers and "pull_request" in triggers and "workflow_dispatch" in triggers
+    assert "v*.*.*" in triggers["push"].get("tags", [])
+
+    jobs = wf["jobs"]
+    assert "ci" in jobs and "release" in jobs
+
+    ci_steps_text = "\n".join(
+        str(step.get("run", "")) + " " + str(step.get("uses", ""))
+        for step in jobs["ci"]["steps"]
+    )
+    for token in (
+        "astral-sh/setup-uv",
+        "uv lock --check",
+        "uv sync --frozen",
+        "uv run python scripts/extract.py",
+        "uv run python src/data_preparation/preprocess.py",
+        "uv run python -m src.modeling.experiments",
+        "uv run python -m src.modeling.train_champion",
+        "uv run python -m src.modeling.interpretability",
+        "uv run pytest -v",
+        "actions/upload-artifact",
+    ):
+        assert token in ci_steps_text, f"Token ausente no job ci: {token}"
+
+    release_job = jobs["release"]
+    assert release_job.get("needs") == "ci"
+    assert "refs/tags/v" in str(release_job.get("if", ""))
+    assert release_job.get("permissions", {}).get("contents") == "write"
+

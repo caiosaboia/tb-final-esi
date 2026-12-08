@@ -1,5 +1,7 @@
 # Trabalho Final — Engenharia de Sistemas Inteligentes (CK0444)
 
+[![CI/CD](https://github.com/caiosaboia/tb-final-esi/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/caiosaboia/tb-final-esi/actions/workflows/ci-cd.yml)
+
 Repositorio oficial do Trabalho Final da disciplina **Engenharia de Sistemas Inteligentes (CK0444)** — Universidade Federal do Ceara (UFC), semestre **2026-2**, Prof. Lincoln S. Rocha.
 
 ## Datas e Entregas
@@ -58,7 +60,7 @@ Com o Uvicorn em execucao, acesse:
 - `http://127.0.0.1:8000/docs` — Swagger UI interativo.
 - `http://127.0.0.1:8000/health` — status operacional e linhagem do modelo servido.
 
-Para executar toda a suite de testes automatizados (pipeline de dados, modelos e API FastAPI):
+Para executar toda a suite de testes automatizados (pipeline de dados, modelos, API FastAPI e E2E com Uvicorn real — tambem validada automaticamente no GitHub Actions em [ci-cd.yml](.github/workflows/ci-cd.yml)):
 
 ```bash
 uv run pytest -v
