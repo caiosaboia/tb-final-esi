@@ -12,7 +12,7 @@
     {
       "rank": 1,
       "model_name": "lightgbm",
-      "mlflow_run_id": "bf98b67a93804bc0bc338a38c3b81ac8",
+      "mlflow_run_id": "f2573e8eacdd42ef812ad742def8c3fe",
       "params": {
         "model_family": "lightgbm",
         "escalar_numericas": false,
@@ -32,7 +32,7 @@
     {
       "rank": 2,
       "model_name": "xgboost",
-      "mlflow_run_id": "7c06d96f8d6845a788c501b69899f6e9",
+      "mlflow_run_id": "bdc0bd43ce4f40d9b7569ab5921de350",
       "params": {
         "model_family": "xgboost",
         "escalar_numericas": false,
@@ -51,7 +51,7 @@
     {
       "rank": 3,
       "model_name": "random_forest",
-      "mlflow_run_id": "0e3501a202e9457199f20c31bbc5d89a",
+      "mlflow_run_id": "46740cf46c9944e7adaf210b643f82b5",
       "params": {
         "model_family": "random_forest",
         "escalar_numericas": false,
@@ -72,7 +72,7 @@
     {
       "rank": 4,
       "model_name": "logistic_regression",
-      "mlflow_run_id": "b2bcc5fb2705410ab6853b95fdc3485f",
+      "mlflow_run_id": "3ce244cf8b9a448096ae642198d4e9e9",
       "params": {
         "model_family": "logistic_regression",
         "escalar_numericas": true,

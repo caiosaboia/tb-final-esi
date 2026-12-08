@@ -3,7 +3,7 @@
 ## 1. Resumo do Modelo Campeao e Protocolo de Avaliacao
 
 - **Modelo campeao**: `lightgbm` (`v1.0.0`)
-- **MLflow Run ID**: `f882467151494d49b16151e97006fcd5`
+- **MLflow Run ID**: `8d1f2989cde04a5cae5cc612f25feeca`
 - **Versao do dataset (`processed`)**: `1.0.0` (`test.parquet` com `n = 545` estudantes)
 - **Decision threshold aplicado (travado em `val`)**: `0.55`
 - **Melhores hiperparametros (`val`)**: `{"learning_rate": 0.03, "max_depth": -1, "n_estimators": 300, "num_leaves": 15}`

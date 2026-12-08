@@ -122,7 +122,7 @@ uv run uvicorn src.serving_api.app:app --reload
 - Tuning do campeao `lightgbm` e calibracao de limiar **exclusivamente em `val`** (`src/modeling/train_champion.py`):
   - Melhores hiperparametros: `learning_rate = 0.03`, `n_estimators = 300`, `num_leaves = 15`, `max_depth = -1`.
   - Limiar otimo travado em `val`: **`decision_threshold = 0.55`** (`val F1 = 0.8878`, `Precision = 0.9029`, `Recall = 0.8732`).
-- Avaliacao unica no conjunto `test` (`n = 545`, `MLflow run_id = f882467151494d49b16151e97006fcd5`, `artifacts/model_metadata.json`):
+- Avaliacao unica no conjunto `test` (`n = 545`, `MLflow run_id = 8d1f2989cde04a5cae5cc612f25feeca`, `artifacts/model_metadata.json`):
   - **`F1 = 0.8700`** | **`ROC-AUC = 0.9529`** | **`PR-AUC = 0.9447`** | **`Accuracy = 0.8991`** (`Precision = 0.8762`, `Recall = 0.8638`, `Specificity = 0.9217`).
   - Matriz de confusao no `test` (`213 Dropout`, `332 Graduate`): **`TP = 184`**, **`FP = 26`**, **`TN = 306`**, **`FN = 29`**.
 - Top 5 features globais por `mean(|SHAP|)` (`artifacts/error_analysis.md`):
@@ -218,7 +218,7 @@ uv run uvicorn src.serving_api.app:app --reload
 **Resposta objetiva:** Em tres camadas complementares:
 1. **Ambiente e codigo (`uv` + Git):** `.python-version` (`3.13`), `pyproject.toml` e `uv.lock` garantem via `uv sync` exatamente as mesmas versoes binarias de `scikit-learn`, `lightgbm`, `xgboost`, `shap`, `mlflow` e `fastapi`.
 2. **Dados (`DVC` + Manifestos SHA-256):** `data/raw/data.csv.dvc`, `dvc.yaml`, `params.yaml` (`seed = 42`) e os manifestos `raw_v1.0.0.json` e `processed_v1.0.0.json` garantem que os Parquet de treino, validacao e teste tenham sempre os mesmos hashes SHA-256 (`1f220f83...` para `train.parquet`).
-3. **Experimentos e Modelo (`MLflow` + Metadados):** todas as runs fixam `random_state = 42` e registram a tag `dataset_train_sha256`; `artifacts/model_metadata.json` grava o `mlflow_run_id` (`f882467151494d49b16151e97006fcd5`), que por sua vez e exposto em tempo real pela FastAPI em `GET /health` e em cada resposta de `POST /predict`.
+3. **Experimentos e Modelo (`MLflow` + Metadados):** todas as runs fixam `random_state = 42` e registram a tag `dataset_train_sha256`; `artifacts/model_metadata.json` grava o `mlflow_run_id` (`8d1f2989cde04a5cae5cc612f25feeca`), que por sua vez e exposto em tempo real pela FastAPI em `GET /health` e em cada resposta de `POST /predict`.
 
 ### P12. Quais sao as principais limitacoes do trabalho e como adaptariamos este sistema para uso real na UFC?
 **Resposta objetiva:** Destacamos tres limitacoes e o caminho de evolucao:
