@@ -1,6 +1,8 @@
 # Roteiro de Demonstracao e Arguicao Oral (10/12/2026)
 
-Guia pratico para reproducao integral dos **3 Modulos Obrigatorios (Partes 1 a 4)** e roteiro cronometrado para a demonstracao ao vivo e arguicao individual da disciplina **Engenharia de Sistemas Inteligentes (CK0444 — UFC)**.
+Guia pratico para reproducao integral dos **3 Modulos Obrigatorios (Partes 1 a 4)**, colecao de requisicoes HTTP e roteiro rapido de 3 minutos para a disciplina **Engenharia de Sistemas Inteligentes (CK0444 — UFC)**.
+
+> **Roteiro completo por integrante e banco de Q&A da banca:** veja [docs/roteiro-apresentacao.md](roteiro-apresentacao.md) para o roteiro cronometrado de 10–12 minutos dividido entre os 4 integrantes, banco com 12 perguntas e respostas provaveis da arguicao oral, checklist pre-apresentacao e plano B de contingencia.
 
 ---
 
@@ -45,7 +47,11 @@ uv run uvicorn src.serving_api.app:app --reload
 
 ### Interfaces locais disponiveis durante a apresentacao
 
-- **Demo Web Interativa (`GET /`):** `http://127.0.0.1:8000/`
+- **Dashboard Web Multi-Abas (`GET /`):** `http://127.0.0.1:8000/`
+  1. **Aba 1 — Visao Geral & Arquitetura:** resumo executivo do problema, KPIs reais (`GET /api/overview`) e arquitetura das 4 Partes (`uv` + `DVC` + `MLflow` + `FastAPI`).
+  2. **Aba 2 — Dados, Recorte & EDA (Partes 1 e 2):** linhagem SHA-256 (`raw_v1.0.0.json` e `processed_v1.0.0.json`), splits estratificados (`2.541 / 544 / 545`), recorte anti-*data leakage* e achados da EDA (`93,67%` de evasao entre inadimplentes).
+  3. **Aba 3 — Experimentos MLflow, Campeao & SHAP (Parte 3):** comparativo das 4 familias de modelos, matriz de confusao 2x2 no `test` (`TP=184, FP=26, TN=306, FN=29`) e imagem SHAP (`GET /api/artifacts/shap_summary.png`).
+  4. **Aba 4 — Simulador ao Vivo (`/predict` & `/predict/batch` — Parte 4):** perfis reais de Alto Risco (`Dropout 99,87%`) e Baixo Risco (`Graduate 7,86%`), controles rapidos SHAP, editor JSON das 30 features e teste em lote (`POST /predict/batch`).
 - **Swagger UI (`GET /docs`):** `http://127.0.0.1:8000/docs`
 - **Healthcheck (`GET /health`):** `http://127.0.0.1:8000/health`
 - **MLflow Tracking UI (opcional, em segundo terminal):**
@@ -205,29 +211,31 @@ curl.exe -s -X POST "http://127.0.0.1:8000/predict/batch" \
 
 ---
 
-## 4. Roteiro Cronometrado de 3 Minutos para a Arguicao Oral
+## 4. Roteiro Rapido de 3 Minutos (Resumo Executivo)
 
-Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios e os 4 integrantes:
+*(Para a apresentacao completa de 10–12 minutos com falas individuais dos 4 integrantes e 12 perguntas e respostas da arguicao, consulte [docs/roteiro-apresentacao.md](roteiro-apresentacao.md).)*
 
-### Minuto 0:00 – 0:45 | Problema, Recorte Anti-Leakage e Pipeline de Dados (Partes 1 e 2)
+Sugestao de fluxo enxuto cobrindo os 3 modulos obrigatorios pelas 4 abas do Dashboard em `http://127.0.0.1:8000/`:
+
+### Minuto 0:00 – 0:45 | Problema, Recorte Anti-Leakage e Pipeline de Dados (Abas 1 e 2 — Partes 1 e 2)
 1. Contextualizar o problema: predicao precoce de evasao (`Dropout = 1` vs `Graduate = 0`) logo **apos o encerramento do 1º semestre** na base publica **UCI 697** (4.424 registros brutos).
 2. Destacar as duas decisoes metodologicas centrais (`docs/racional-recorte.md`):
    - Exclusao de `Enrolled` (alunos sem desfecho consolidado) -> restam **3.630** alunos concluidos/evadidos.
    - Remocao das **6 colunas do 2º semestre** para eliminar *data leakage* temporal -> contrato fechado em **30 features** (`contracts/feature_schema.json`), versionado com DVC e manifestos SHA-256 (`raw_v1.0.0.json` -> `processed_v1.0.0.json`).
 
-### Minuto 0:45 – 1:45 | Experimentacao MLflow, Campeao LightGBM e Interpretabilidade SHAP (Parte 3)
+### Minuto 0:45 – 1:45 | Experimentacao MLflow, Campeao LightGBM e Interpretabilidade SHAP (Aba 3 — Parte 3)
 1. Mostrar no **MLflow UI** (`http://127.0.0.1:5000`) ou em `artifacts/experiment_report.json` a comparacao justa das 4 familias (`LogisticRegression`, `RandomForest`, `XGBoost`, `LightGBM`) usando `Pipeline` unico (`ColumnTransformer` ajustado exclusivamente em `train`).
 2. Destacar o campeao **LightGBM v1.0.0** (`artifacts/model_metadata.json`):
    - Tuning e calibracao de limiar feitos apenas em `val` (`decision_threshold = 0.55`).
    - Avaliacao unica no split `test` (`n = 545`): **F1 = 0.8700**, **ROC-AUC = 0.9529**, **PR-AUC = 0.9447**, **Accuracy = 0.8991**.
 3. Abrir `artifacts/shap_summary.png` e `artifacts/error_analysis.md`: mostrar as **Top 5 features SHAP** (`cu_1st_approved`, `tuition_fees_up_to_date`, `cu_1st_enrolled`, `cu_1st_grade`, `scholarship_holder`) e explicar falsos positivos (alunos vulneraveis no 1º semestre que se recuperaram).
 
-### Minuto 1:45 – 3:00 | Demonstracao ao Vivo da API FastAPI e Validacao Estrita (Parte 4)
-1. Abrir `http://127.0.0.1:8000/` (`GET /`):
-   - Apontar o badge ao vivo de `GET /health` exibindo `status: ok`, `lightgbm`, `v1.0.0`, `decision_threshold: 0.55` e `mlflow_run_id`.
+### Minuto 1:45 – 3:00 | Demonstracao ao Vivo da API FastAPI e Validacao Estrita (Aba 4 e `/docs` — Parte 4)
+1. Abrir a **Aba 4 — Simulador ao Vivo** em `http://127.0.0.1:8000/` (`GET /`):
+   - Apontar no Header fixo o badge ao vivo de `GET /health` exibindo `status: ok`, `lightgbm`, `v1.0.0`, `decision_threshold: 0.55` e `mlflow_run_id`.
    - Clicar em **"Alto Risco — Dropout"** -> probabilidade ~99.87%, classe `Dropout`, badge vermelho `Risco alto`.
    - Clicar em **"Baixo Risco — Graduate"** -> probabilidade ~7.86%, classe `Graduate`, badge verde `Risco baixo`.
-   - Alterar ao vivo `cu_1st_approved` (SHAP #1) e `tuition_fees_up_to_date` (SHAP #2) e clicar em **Calcular Risco de Evasao** para evidenciar na pratica a sensibilidade explicada pelo SHAP.
+   - Alterar ao vivo `cu_1st_approved` (SHAP #1) e `tuition_fees_up_to_date` (SHAP #2) e clicar em **Calcular Risco de Evasao**, seguido do botao de **teste em lote (`POST /predict/batch`)** para demonstrar os dois perfis processados juntos.
 2. Clicar no botao **Swagger UI (`/docs`)**:
    - Mostrar o schema Pydantic v2 estrito (`StudentFeatures` com 30 campos, `extra="forbid"`, limites de dominio e endpoint em lote `POST /predict/batch`).
    - Mencionar a tolerancia a falhas (modo `degraded` em `/health` + HTTP `503` orientativo se `model.joblib` estiver ausente) e a suite automatizada com **42 testes passando** no `pytest`.
