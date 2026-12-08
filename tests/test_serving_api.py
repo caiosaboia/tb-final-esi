@@ -310,7 +310,7 @@ def test_root_fallback_and_docs_endpoints(monkeypatch, tmp_path):
 
 
 def test_demo_page_and_swagger_docs():
-    """C8: GET / serve static/index.html com 2 perfis prontos, /predict, /docs e OpenAPI completo."""
+    """C8: GET / serve dashboard multi-abas autocontido, /docs e OpenAPI completo."""
     client = TestClient(create_app())
 
     root_res = client.get("/")
@@ -322,7 +322,17 @@ def test_demo_page_and_swagger_docs():
     assert "Baixo Risco — Graduate" in html
     assert "/health" in html
     assert "/predict" in html
+    assert "/predict/batch" in html
+    assert "/api/overview" in html
+    assert "/api/artifacts/shap_summary.png" in html
     assert "/docs" in html
+    for tab_id in (
+        "tab-overview",
+        "tab-data",
+        "tab-experiments",
+        "tab-simulator",
+    ):
+        assert tab_id in html
     for field_name in (
         "cu_1st_approved",
         "cu_1st_grade",
@@ -347,5 +357,77 @@ def test_demo_page_and_swagger_docs():
     assert "/health" in paths
     assert "/predict" in paths
     assert "/predict/batch" in paths
+    assert "/api/overview" in paths
+    assert "/api/artifacts/shap_summary.png" in paths
+
+
+def test_api_overview_endpoint():
+    """GET /api/overview consolida manifestos, experimentos, metadados, SHAP e health."""
+    client = TestClient(create_app())
+    resp = client.get("/api/overview")
+    assert resp.status_code == 200
+
+    body = resp.json()
+    assert body["raw_manifest"]["linhas"] == 4424
+    assert body["raw_manifest"]["colunas"] == 37
+    assert body["processed_manifest"]["counts"]["filtered_rows"] == 3630
+    assert body["processed_manifest"]["n_features"] == 30
+
+    assert body["experiments"]["champion_model"] == "lightgbm"
+    assert len(body["experiments"]["ranking"]) == 4
+
+    assert body["model_metadata"]["model_name"] == "lightgbm"
+    assert body["model_metadata"]["decision_threshold"] == pytest.approx(0.55)
+
+    cm = body["error_summary"]["confusion_matrix"]
+    assert cm["tp"] == 184
+    assert cm["fp"] == 26
+    assert cm["tn"] == 306
+    assert cm["fn"] == 29
+    assert cm["total"] == 545
+
+    top_shap = body["error_summary"]["top_shap"]
+    assert len(top_shap) == 10
+    assert top_shap[0]["feature"] == "cu_1st_approved"
+    assert top_shap[1]["feature"] == "tuition_fees_up_to_date"
+
+    assert body["shap_image_available"] is True
+    assert body["health"]["status"] == "ok"
+
+
+def test_shap_summary_artifact_endpoint():
+    """GET /api/artifacts/shap_summary.png retorna PNG valido com content-type image/png."""
+    client = TestClient(create_app())
+    resp = client.get("/api/artifacts/shap_summary.png")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "image/png"
+    assert resp.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_api_overview_and_shap_missing_artifacts(monkeypatch, tmp_path):
+    """Artefatos opcionais ausentes retornam null em /api/overview e 404 orientativo no SHAP."""
+    import src.serving_api.app as app_module
+
+    monkeypatch.setattr(app_module, "RAW_MANIFEST_PATH", tmp_path / "raw.json")
+    monkeypatch.setattr(app_module, "PROCESSED_MANIFEST_PATH", tmp_path / "proc.json")
+    monkeypatch.setattr(app_module, "EXPERIMENT_REPORT_PATH", tmp_path / "exp.json")
+    monkeypatch.setattr(app_module, "ERROR_ANALYSIS_PATH", tmp_path / "error.md")
+    monkeypatch.setattr(app_module, "SHAP_SUMMARY_PATH", tmp_path / "shap.png")
+
+    client = TestClient(create_app())
+    overview_res = client.get("/api/overview")
+    assert overview_res.status_code == 200
+    body = overview_res.json()
+    assert body["raw_manifest"] is None
+    assert body["processed_manifest"] is None
+    assert body["experiments"] is None
+    assert body["error_summary"] is None
+    assert body["shap_image_available"] is False
+    assert body["health"]["status"] == "ok"
+
+    shap_res = client.get("/api/artifacts/shap_summary.png")
+    assert shap_res.status_code == 404
+    assert "uv run python -m src.modeling.interpretability" in shap_res.json()["detail"]
+
 
 

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
-from src.serving_api.model_service import TRAIN_HINT, ModelService
+from src.serving_api.model_service import RAIZ, TRAIN_HINT, ModelService
 from src.serving_api.schemas import (
     BatchPredictRequest,
     BatchPredictResponse,
@@ -17,6 +20,75 @@ from src.serving_api.schemas import (
 )
 
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
+RAW_MANIFEST_PATH = RAIZ / "data" / "manifests" / "raw_v1.0.0.json"
+PROCESSED_MANIFEST_PATH = RAIZ / "data" / "manifests" / "processed_v1.0.0.json"
+EXPERIMENT_REPORT_PATH = RAIZ / "artifacts" / "experiment_report.json"
+MODEL_METADATA_PATH = RAIZ / "artifacts" / "model_metadata.json"
+ERROR_ANALYSIS_PATH = RAIZ / "artifacts" / "error_analysis.md"
+SHAP_SUMMARY_PATH = RAIZ / "artifacts" / "shap_summary.png"
+INTERPRETABILITY_HINT = "uv run python -m src.modeling.interpretability"
+
+_SHAP_ROW_RE = re.compile(
+    r"^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*(.+?)\s*\|$"
+)
+
+
+def _load_optional_json(path: Path) -> dict[str, Any] | None:
+    """Le um artefato JSON opcional retornando None se ausente ou invalido."""
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _parse_error_summary(path: Path) -> dict[str, Any] | None:
+    """Extrai matriz de confusao (TP/FP/TN/FN) e top 10 SHAP de error_analysis.md."""
+    if not path.is_file():
+        return None
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+    confusion: dict[str, int] = {}
+    for key in ("tp", "fp", "tn", "fn"):
+        match = re.search(rf"\*\*{key.upper()}\b[^`]*`(\d+)`", content)
+        if match:
+            confusion[key] = int(match.group(1))
+    if len(confusion) == 4:
+        confusion["total"] = sum(confusion.values())
+
+    top_shap: list[dict[str, Any]] = []
+    for raw_line in content.splitlines():
+        row_match = _SHAP_ROW_RE.match(raw_line.strip())
+        if not row_match:
+            continue
+        try:
+            top_shap.append(
+                {
+                    "rank": int(row_match.group(1)),
+                    "feature": row_match.group(2),
+                    "mean_abs_shap": float(row_match.group(3)),
+                    "mean_shap": float(row_match.group(4)),
+                    "corr_value_shap": float(row_match.group(5)),
+                    "direction": row_match.group(6),
+                }
+            )
+        except ValueError:
+            continue
+        if len(top_shap) >= 10:
+            break
+
+    if not confusion and not top_shap:
+        return None
+
+    return {
+        "confusion_matrix": confusion or None,
+        "top_shap": top_shap,
+    }
 
 _FALLBACK_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -82,6 +154,36 @@ def create_app(
         loaded_service = _require_loaded_service()
         predictions = loaded_service.predict_batch(payload.students)
         return BatchPredictResponse(count=len(predictions), predictions=predictions)
+
+    @application.get("/api/overview", tags=["Demonstracao"])
+    def get_overview() -> dict[str, Any]:
+        """Consolida manifestos, experimentos, metadados, resumo SHAP/erros e saude."""
+        return {
+            "raw_manifest": _load_optional_json(RAW_MANIFEST_PATH),
+            "processed_manifest": _load_optional_json(PROCESSED_MANIFEST_PATH),
+            "experiments": _load_optional_json(EXPERIMENT_REPORT_PATH),
+            "model_metadata": (
+                service.metadata
+                if service.metadata is not None
+                else _load_optional_json(MODEL_METADATA_PATH)
+            ),
+            "error_summary": _parse_error_summary(ERROR_ANALYSIS_PATH),
+            "shap_image_available": SHAP_SUMMARY_PATH.is_file(),
+            "health": service.get_health().model_dump(),
+        }
+
+    @application.get("/api/artifacts/shap_summary.png", tags=["Demonstracao"])
+    def get_shap_summary_artifact() -> Response:
+        """Serve o grafico SHAP global gerado na etapa de interpretabilidade."""
+        if not SHAP_SUMMARY_PATH.is_file():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=(
+                    "Artefato artifacts/shap_summary.png nao encontrado. "
+                    f"Execute `{INTERPRETABILITY_HINT}` para gerar o grafico SHAP."
+                ),
+            )
+        return FileResponse(SHAP_SUMMARY_PATH, media_type="image/png")
 
     return application
 

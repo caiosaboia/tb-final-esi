@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Predicao de Evasao Academica (UCI 697) — Demo FastAPI</title>
+  <title>Predicao de Evasao Academica (UCI 697) — Dashboard Completo</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f3f6fb;
       --surface: #ffffff;
       --surface-alt: #f8fafc;
       --border: #dce3ec;
-      --text: #162033;
-      --muted: #526077;
+      --text: #0f172a;
+      --muted: #475569;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
       --ok-border: #86efac;
@@ -24,7 +26,7 @@
       --high-text: #991b1b;
       --high-border: #fca5a5;
       --radius: 12px;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
     }
 
     * {
@@ -39,36 +41,44 @@
       line-height: 1.5;
     }
 
-    .container {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 24px 20px 44px;
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     }
 
     header.topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 20px 10px;
+    }
+
+    .topbar-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 20px;
+      gap: 12px;
     }
 
     .brand h1 {
-      margin: 0 0 4px;
-      font-size: 1.35rem;
-      font-weight: 700;
+      margin: 0 0 2px;
+      font-size: 1.25rem;
+      font-weight: 800;
       letter-spacing: -0.01em;
     }
 
     .brand p {
       margin: 0;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
@@ -76,17 +86,17 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .health-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 13px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       border: 1px solid var(--border);
       background: var(--surface-alt);
       color: var(--muted);
@@ -116,14 +126,14 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       font-weight: 600;
       text-decoration: none;
       color: var(--primary);
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
       transition: background 0.15s ease;
     }
 
@@ -132,36 +142,75 @@
     }
 
     .health-meta {
-      width: 100%;
-      padding-top: 12px;
+      margin-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
-      font-size: 0.82rem;
+      gap: 14px;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
     .health-meta code {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       color: var(--text);
       background: var(--surface-alt);
-      padding: 2px 6px;
+      padding: 1px 6px;
       border-radius: 4px;
       border: 1px solid var(--border);
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
-      align-items: start;
+    nav.tabs-nav {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    @media (max-width: 920px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: #94a3b8;
+      background: #f1f5f9;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
     .card {
@@ -174,14 +223,449 @@
 
     .card h2 {
       margin: 0 0 6px;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       font-weight: 700;
     }
 
-    .card .subtitle {
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
       margin: 0 0 16px;
       font-size: 0.86rem;
       color: var(--muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+    }
+
+    .kpi-card.kpi-green {
+      border-top-color: #16a34a;
+    }
+
+    .kpi-card.kpi-indigo {
+      border-top-color: #4f46e5;
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin: 6px 0 4px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 980px) {
+      .arch-flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .arch-flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arch-step {
+      position: relative;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .arch-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .arch-step h4 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .arch-step p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .arch-contract {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.75rem;
+      color: var(--text);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .manifest-list {
+      display: grid;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .manifest-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      flex-wrap: wrap;
+    }
+
+    .manifest-row span {
+      color: var(--muted);
+    }
+
+    .manifest-row code {
+      font-size: 0.78rem;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .split-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .split-item-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .split-track {
+      height: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      display: flex;
+    }
+
+    .split-seg-dropout {
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .split-seg-graduate {
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .leakage-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .leakage-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .leakage-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .leakage-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .leakage-card strong {
+      display: block;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    .leakage-card p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .eda-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .eda-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .eda-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-alt);
+    }
+
+    .eda-box.alert {
+      background: #fef2f2;
+      border-color: var(--high-border);
+    }
+
+    .eda-metric {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    table.data-table th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    table.data-table tr.champion-row {
+      background: #eff6ff;
+      font-weight: 600;
+    }
+
+    .pill-champion {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--primary);
+      color: #ffffff;
+      margin-left: 6px;
+    }
+
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .cm-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      padding: 6px;
+    }
+
+    .cm-cell {
+      border-radius: 10px;
+      padding: 16px 14px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .cm-tp, .cm-tn {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .cm-fp {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .cm-fn {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-text);
+    }
+
+    .cm-cell strong {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .cm-cell span {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .shap-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .shap-bar-row {
+      display: grid;
+      grid-template-columns: 170px 1fr 70px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.81rem;
+    }
+
+    @media (max-width: 560px) {
+      .shap-bar-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    .shap-bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .shap-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .shap-img-box {
+      text-align: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .shap-img-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Aba 4: Simulador */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .preset-row {
@@ -208,7 +692,7 @@
       border: 1px solid var(--border);
       background: var(--surface-alt);
       text-align: left;
-      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     .preset-btn:hover {
@@ -315,12 +799,11 @@
 
     textarea#payload-json {
       width: 100%;
-      min-height: 230px;
+      min-height: 220px;
       margin-top: 10px;
       padding: 10px;
       border-radius: 7px;
       border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 0.8rem;
       line-height: 1.45;
       color: var(--text);
@@ -331,8 +814,9 @@
     .submit-row {
       margin-top: 16px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .primary-btn {
@@ -340,8 +824,8 @@
       color: #ffffff;
       border: none;
       border-radius: 8px;
-      padding: 11px 18px;
-      font-size: 0.92rem;
+      padding: 11px 16px;
+      font-size: 0.9rem;
       font-weight: 600;
       transition: background 0.15s ease;
     }
@@ -350,7 +834,23 @@
       background: var(--primary-hover);
     }
 
-    .primary-btn:disabled {
+    .secondary-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+
+    .secondary-btn:hover {
+      background: #1e293b;
+    }
+
+    .primary-btn:disabled,
+    .secondary-btn:disabled {
       opacity: 0.65;
       cursor: wait;
     }
@@ -380,7 +880,7 @@
     }
 
     .pred-class {
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       font-weight: 800;
       margin: 2px 0 0;
     }
@@ -388,9 +888,9 @@
     .risk-badge {
       display: inline-flex;
       align-items: center;
-      padding: 6px 13px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -489,7 +989,7 @@
     }
 
     .kv-item strong {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       word-break: break-all;
     }
@@ -506,32 +1006,39 @@
       white-space: pre-wrap;
     }
 
-    pre#raw-response {
+    pre.json-pre {
       margin: 10px 0 0;
       padding: 10px;
       border-radius: 7px;
       background: #0f172a;
       color: #e2e8f0;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 0.78rem;
       overflow-x: auto;
+    }
+
+    .muted-note {
+      font-size: 0.82rem;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
-      <div class="brand">
-        <h1>Predicao de Evasao Academica (UCI 697)</h1>
-        <p>UFC · Engenharia de Sistemas Inteligentes (CK0444) · Modulo 3 — Servico FastAPI</p>
-      </div>
-      <div class="topbar-actions">
-        <div id="health-badge" class="health-pill" aria-live="polite">
-          <span class="dot"></span>
-          <span id="health-status-text">Verificando /health...</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <h1>Predicao de Evasao Academica (UCI 697)</h1>
+          <p>UFC — CK0444 (Engenharia de Sistemas Inteligentes) · Demonstracao Ponta a Ponta (Partes 1 a 4)</p>
         </div>
-        <a class="link-btn" href="/docs">Swagger UI (/docs)</a>
-        <a class="link-btn" href="/health" target="_blank" rel="noopener">JSON /health</a>
+        <div class="topbar-actions">
+          <div id="health-badge" class="health-pill" aria-live="polite">
+            <span class="dot"></span>
+            <span id="health-status-text">Verificando /health...</span>
+          </div>
+          <a class="link-btn" href="/docs">Swagger UI (/docs)</a>
+          <a class="link-btn" href="/api/overview" target="_blank" rel="noopener">JSON /api/overview</a>
+          <a class="link-btn" href="/health" target="_blank" rel="noopener">JSON /health</a>
+        </div>
       </div>
       <div class="health-meta">
         <span>Modelo: <code id="meta-model-name">-</code></span>
@@ -540,162 +1047,497 @@
         <span>Dataset: <code id="meta-dataset-version">-</code></span>
         <span>MLflow Run: <code id="meta-run-id">-</code></span>
       </div>
-    </header>
+      <nav class="tabs-nav" role="tablist" aria-label="Secoes do dashboard">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-overview" id="btn-tab-overview">
+          1. Visao Geral &amp; Arquitetura
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-data" id="btn-tab-data">
+          2. Dados, Recorte &amp; EDA
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-experiments" id="btn-tab-experiments">
+          3. MLflow, Campeao &amp; SHAP
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-simulator" id="btn-tab-simulator">
+          4. Simulador ao Vivo (/predict &amp; /predict/batch)
+        </button>
+      </nav>
+    </div>
+  </header>
 
-    <main class="grid">
-      <section class="card" aria-labelledby="form-heading">
-        <h2 id="form-heading">1. Perfil do Estudante (Apos 1º Semestre)</h2>
-        <p class="subtitle">
-          Selecione um perfil real do conjunto de teste ou ajuste rapidamente as variaveis de maior impacto SHAP.
-        </p>
-
-        <div class="preset-row">
-          <button type="button" id="btn-preset-high" class="preset-btn preset-high">
-            <strong>Alto Risco — Dropout</strong>
-            <span>0 UCs aprovadas · mensalidade em atraso · nota 0.0</span>
-          </button>
-          <button type="button" id="btn-preset-low" class="preset-btn preset-low">
-            <strong>Baixo Risco — Graduate</strong>
-            <span>18 UCs aprovadas · mensalidade em dia · nota 11.67</span>
-          </button>
+  <div class="container">
+    <!-- ABA 1: VISAO GERAL & ARQUITETURA -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="btn-tab-overview">
+      <div class="section-stack">
+        <div class="card">
+          <h2>Resumo Executivo do Problema</h2>
+          <p class="subtitle" style="margin-bottom: 10px;">
+            Sistema de alerta precoce para predicao de evasao academica no ensino superior utilizando a base publica
+            <strong>UCI 697</strong> (<em>Predict Students' Dropout and Academic Success</em>). O ponto de predicao ocorre
+            estritamente <strong>apos o encerramento do 1º semestre</strong> (<code>Dropout = 1</code> vs <code>Graduate = 0</code>),
+            permitindo intervencao pedagogica e financeira antes da rematricula do 2º semestre.
+          </p>
+          <p class="muted-note" style="margin: 0;">
+            Todos os indicadores abaixo sao carregados dinamicamente de <code>GET /api/overview</code> e refletem os artefatos
+            reais gerados pelas Partes 1 a 4 do repositorio.
+          </p>
         </div>
 
-        <div class="fields-grid">
-          <div class="field">
-            <label for="f-cu_1st_approved">
-              UCs Aprovadas (1º sem.)
-              <span class="shap-tag">SHAP #1</span>
-            </label>
-            <input id="f-cu_1st_approved" data-key="cu_1st_approved" data-type="int" type="number" min="0" max="30" step="1">
-            <small><code>cu_1st_approved</code> (inteiro &ge; 0)</small>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Registros Brutos (UCI 697)</div>
+            <div class="kpi-value" id="kpi-raw-rows">-</div>
+            <div class="kpi-sub" id="kpi-raw-cols">37 colunas originais</div>
           </div>
-
-          <div class="field">
-            <label for="f-tuition_fees_up_to_date">
-              Mensalidades em Dia
-              <span class="shap-tag">SHAP #2</span>
-            </label>
-            <select id="f-tuition_fees_up_to_date" data-key="tuition_fees_up_to_date" data-type="int">
-              <option value="1">1 — Sim (em dia)</option>
-              <option value="0">0 — Nao (em atraso)</option>
-            </select>
-            <small><code>tuition_fees_up_to_date</code> (binario 0/1)</small>
+          <div class="kpi-card">
+            <div class="kpi-label">Base Pos-Recorte</div>
+            <div class="kpi-value" id="kpi-filtered-rows">-</div>
+            <div class="kpi-sub">Exclui 794 alunos Enrolled</div>
           </div>
-
-          <div class="field">
-            <label for="f-cu_1st_enrolled">
-              UCs Matriculadas (1º sem.)
-              <span class="shap-tag">SHAP #3</span>
-            </label>
-            <input id="f-cu_1st_enrolled" data-key="cu_1st_enrolled" data-type="int" type="number" min="0" max="30" step="1">
-            <small><code>cu_1st_enrolled</code> (inteiro &ge; 0)</small>
+          <div class="kpi-card">
+            <div class="kpi-label">Features do Contrato</div>
+            <div class="kpi-value" id="kpi-n-features">-</div>
+            <div class="kpi-sub">Sem 6 colunas do 2º semestre</div>
           </div>
-
-          <div class="field">
-            <label for="f-cu_1st_grade">
-              Media de Notas (1º sem.)
-              <span class="shap-tag">SHAP #4</span>
-            </label>
-            <input id="f-cu_1st_grade" data-key="cu_1st_grade" data-type="float" type="number" min="0" max="20" step="0.01">
-            <small><code>cu_1st_grade</code> (escala 0.0 a 20.0)</small>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">F1-Score no Test</div>
+            <div class="kpi-value" id="kpi-test-f1">-</div>
+            <div class="kpi-sub" id="kpi-threshold-sub">Limiar travado em val</div>
           </div>
-
-          <div class="field">
-            <label for="f-scholarship_holder">
-              Bolsista
-              <span class="shap-tag">SHAP #5</span>
-            </label>
-            <select id="f-scholarship_holder" data-key="scholarship_holder" data-type="int">
-              <option value="0">0 — Nao</option>
-              <option value="1">1 — Sim (bolsista)</option>
-            </select>
-            <small><code>scholarship_holder</code> (binario 0/1)</small>
-          </div>
-
-          <div class="field">
-            <label for="f-age_at_enrollment">
-              Idade na Matricula
-              <span class="shap-tag">SHAP #6</span>
-            </label>
-            <input id="f-age_at_enrollment" data-key="age_at_enrollment" data-type="int" type="number" min="15" max="100" step="1">
-            <small><code>age_at_enrollment</code> (15 a 100 anos)</small>
+          <div class="kpi-card kpi-indigo">
+            <div class="kpi-label">ROC-AUC no Test</div>
+            <div class="kpi-value" id="kpi-test-roc">-</div>
+            <div class="kpi-sub" id="kpi-test-pr">PR-AUC: -</div>
           </div>
         </div>
 
-        <details class="json-box">
-          <summary>Editor JSON completo (30 features do contrato feature_schema.json)</summary>
-          <textarea id="payload-json" spellcheck="false" aria-label="Payload JSON com 30 features"></textarea>
-        </details>
-
-        <div class="submit-row">
-          <button type="button" id="btn-predict" class="primary-btn">
-            Calcular Risco de Evasao (POST /predict)
-          </button>
-          <span id="active-profile-label" style="font-size:0.82rem;color:var(--muted);"></span>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="result-heading">
-        <h2 id="result-heading">2. Resultado da Inferencia</h2>
-        <p class="subtitle">
-          Classificacao calibrada pelo limiar de decisao otimizado na validacao (<code>decision_threshold</code>).
-        </p>
-
-        <div id="error-box" class="error-box" role="alert"></div>
-
-        <div class="result-banner">
-          <div class="result-header">
-            <div>
-              <div class="pred-label">Classe Prevista</div>
-              <div id="res-prediction" class="pred-class">—</div>
+        <div class="card">
+          <h2>Arquitetura Ponta a Ponta (4 Partes · Stack Oficial)</h2>
+          <p class="subtitle">
+            Fluxo reprodutivel orquestrado com <strong>uv</strong> + <strong>DVC</strong> + <strong>MLflow</strong> + <strong>FastAPI</strong>.
+          </p>
+          <div class="arch-flow">
+            <div class="arch-step">
+              <span class="arch-badge">Parte 1 · DVC Raw</span>
+              <h4>Extracao &amp; Manifesto</h4>
+              <p>Coleta da base UCI 697 sem filtragem via <code>scripts/extract.py</code>, checksum SHA-256 e racional de recorte.</p>
+              <div class="arch-contract">
+                <strong>Contrato 1:</strong> <code>data/raw/data.csv.dvc</code> + <code>raw_v1.0.0.json</code>
+              </div>
             </div>
-            <span id="res-risk-badge" class="risk-badge">Aguardando</span>
-          </div>
 
-          <div class="prob-section">
-            <div class="prob-labels">
-              <span>Probabilidade de Evasao (<code>Dropout</code>)</span>
-              <span id="res-prob-text">—</span>
+            <div class="arch-step">
+              <span class="arch-badge">Parte 2 · DVC Processed</span>
+              <h4>Limpeza, Splits &amp; EDA</h4>
+              <p>Remocao de <code>Enrolled</code> e do 2º semestre, deduplicacao pre-split e particionamento estratificado (70/15/15).</p>
+              <div class="arch-contract">
+                <strong>Contrato 2:</strong> <code>*.parquet</code> + <code>feature_schema.json</code> + <code>processed_v1.0.0.json</code>
+              </div>
             </div>
-            <div class="prob-track">
-              <div id="res-prob-fill" class="prob-fill"></div>
+
+            <div class="arch-step">
+              <span class="arch-badge">Parte 3 · MLflow</span>
+              <h4>Modelagem, Tuning &amp; SHAP</h4>
+              <p>Comparacao justa de 4 familias no MLflow Tracking, tuning do campeao <code>lightgbm</code>, limiar <code>0.55</code> e SHAP.</p>
+              <div class="arch-contract">
+                <strong>Contrato 3:</strong> <code>model.joblib</code> + <code>model_metadata.json</code> + <code>shap_summary.png</code>
+              </div>
             </div>
-            <div class="threshold-marker">
-              <div id="res-threshold-line" class="threshold-line" style="left: 55%;" title="Limiar de decisao"></div>
-            </div>
-            <div class="prob-legend">
-              <span>Baixo (&lt; 35%)</span>
-              <span id="res-threshold-caption">Medio (35% a 55%)</span>
-              <span>Alto (&ge; limiar)</span>
+
+            <div class="arch-step">
+              <span class="arch-badge">Parte 4 · FastAPI</span>
+              <h4>Serving REST &amp; Demo</h4>
+              <p>API Pydantic v2 estrita (<code>extra="forbid"</code>), modo degradado seguro (<code>503</code>), Swagger e painel web.</p>
+              <div class="arch-contract">
+                <strong>Endpoints:</strong> <code>/health</code>, <code>/predict</code>, <code>/predict/batch</code>, <code>/docs</code>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="kv-list">
-          <div class="kv-item">
-            <span>Target Binario</span>
-            <strong id="res-target">—</strong>
+    <!-- ABA 2: DADOS, RECORTE & EDA -->
+    <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-data">
+      <div class="section-stack">
+        <div class="two-col">
+          <div class="card">
+            <h2>Manifesto Raw (<code>raw_v1.0.0.json</code>)</h2>
+            <p class="subtitle">Integridade da coleta bruta versionada com DVC (<code>data/raw/data.csv.dvc</code>).</p>
+            <div class="manifest-list" id="raw-manifest-box">
+              <div class="manifest-row"><span>Carregando manifesto raw...</span></div>
+            </div>
           </div>
-          <div class="kv-item">
-            <span>Decision Threshold</span>
-            <strong id="res-threshold">—</strong>
-          </div>
-          <div class="kv-item">
-            <span>Versao do Modelo</span>
-            <strong id="res-model-version">—</strong>
-          </div>
-          <div class="kv-item">
-            <span>MLflow Run ID</span>
-            <strong id="res-run-id">—</strong>
+
+          <div class="card">
+            <h2>Manifesto Processed (<code>processed_v1.0.0.json</code>)</h2>
+            <p class="subtitle">Linhagem criptografica ate os splits Parquet e contrato <code>feature_schema.json</code>.</p>
+            <div class="manifest-list" id="processed-manifest-box">
+              <div class="manifest-row"><span>Carregando manifesto processed...</span></div>
+            </div>
           </div>
         </div>
 
-        <details class="json-box" style="margin-top: 16px;">
-          <summary>Resposta JSON bruta de <code>POST /predict</code></summary>
-          <pre id="raw-response">{}</pre>
-        </details>
-      </section>
-    </main>
+        <div class="card">
+          <h2>Distribuicao dos Splits Estratificados (<code>seed = 42</code>)</h2>
+          <p class="subtitle">
+            Particionamento 70% <code>train</code> / 15% <code>val</code> / 15% <code>test</code> preservando a taxa de evasao (~39,1%).
+          </p>
+          <div class="split-bars" id="splits-bars-box">
+            <p class="muted-note">Carregando splits...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recorte Anti-<em>Data Leakage</em> (4.424 &rarr; 3.630 &times; 30 features)</h2>
+          <p class="subtitle">
+            Cada etapa de preparacao em <code>src/data_preparation/preprocess.py</code> impede vazamento temporal e entre conjuntos.
+          </p>
+          <div class="leakage-steps">
+            <div class="leakage-card">
+              <strong>1. Raw Completo (4.424 &times; 37)</strong>
+              <p><code>Graduate</code>: 2.209 (49,93%) · <code>Dropout</code>: 1.421 (32,12%) · <code>Enrolled</code>: 794 (17,95%).</p>
+            </div>
+            <div class="leakage-card">
+              <strong>2. Exclusao de Enrolled (&minus;794)</strong>
+              <p>Estudantes ainda matriculados possuem desfecho censurado (sem resultado final conhecido), restando 3.630 casos.</p>
+            </div>
+            <div class="leakage-card">
+              <strong>3. Corte do 2º Semestre (&minus;6 cols)</strong>
+              <p>As 6 colunas de unidades curriculares do 2º semestre sao removidas (ex.: <code>2nd sem approved</code> com r = &minus;0,6540).</p>
+            </div>
+            <div class="leakage-card">
+              <strong>4. Deduplicacao Pre-Split</strong>
+              <p>Deduplicacao executada antes de <code>train_test_split</code> (0 duplicatas) + <code>ColumnTransformer</code> ajustado so em <code>train</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Principais Achados da EDA (<code>train.parquet</code>, n = 2.541)</h2>
+          <p class="subtitle">Analise exploratoria conduzida estritamente sobre o conjunto de treino (<code>notebooks/01_eda_uci697.ipynb</code>).</p>
+          <div class="eda-grid">
+            <div class="eda-box alert">
+              <div class="kpi-label">Sinal Financeiro Critico</div>
+              <div class="eda-metric">93,67% de evasao</div>
+              <p class="muted-note" style="margin:0;">
+                Entre estudantes com mensalidades em atraso (<code>tuition_fees_up_to_date == 0</code>, n = 332), 93,67% evadiram,
+                contra 30,96% entre os adimplentes (n = 2.209).
+              </p>
+            </div>
+            <div class="eda-box">
+              <div class="kpi-label">Desempenho no 1º Semestre</div>
+              <div class="eda-metric">6 vs 2 UCs aprovadas</div>
+              <p class="muted-note" style="margin:0;">
+                Graduados aprovam mediana de 6 disciplinas em <code>cu_1st_approved</code>, enquanto evadidos tem mediana de 2
+                (forte concentracao em 0 aprovacoes e nota 0.0).
+              </p>
+            </div>
+            <div class="eda-box">
+              <div class="kpi-label">Perfil Etario na Matricula</div>
+              <div class="eda-metric">Maior idade &rarr; maior risco</div>
+              <p class="muted-note" style="margin:0;">
+                Ingressantes mais velhos (<code>age_at_enrollment</code>) apresentam maior propensao a evasao, refletindo
+                conciliacao entre trabalho, familia e estudo.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: EXPERIMENTOS MLFLOW, CAMPEAO & SHAP -->
+    <section id="tab-experiments" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-experiments">
+      <div class="section-stack">
+        <div class="card">
+          <h2>Comparacao de Familias no MLflow (Validacao <code>val</code>)</h2>
+          <p class="subtitle" id="experiments-subtitle">
+            Ranking oficial de <code>artifacts/experiment_report.json</code> com criterio primario <code>f1</code>.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Familia de Modelo</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>ROC-AUC</th>
+                  <th>PR-AUC</th>
+                  <th>MLflow Run ID</th>
+                </tr>
+              </thead>
+              <tbody id="experiments-tbody">
+                <tr><td colspan="9">Carregando ranking de experimentos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h2>Campeao Tunado &amp; Matriz de Confusao (<code>test</code>, n = 545)</h2>
+            <p class="subtitle" id="champion-summary-subtitle">
+              Metricas finais em <code>test.parquet</code> com limiar otimizado exclusivamente em <code>val</code>.
+            </p>
+            <div class="cm-grid" id="confusion-matrix-grid">
+              <div class="cm-head">Real \ Predito</div>
+              <div class="cm-head">Predito Graduate (0)</div>
+              <div class="cm-head">Predito Dropout (1)</div>
+
+              <div class="cm-head">Real Graduate (0)</div>
+              <div class="cm-cell cm-tn">
+                <strong id="cm-tn">-</strong>
+                <span>TN · Verdadeiro Negativo</span>
+              </div>
+              <div class="cm-cell cm-fp">
+                <strong id="cm-fp">-</strong>
+                <span>FP · Alerta Preventivo</span>
+              </div>
+
+              <div class="cm-head">Real Dropout (1)</div>
+              <div class="cm-cell cm-fn">
+                <strong id="cm-fn">-</strong>
+                <span>FN · Evasao Tardia Pos-1º Sem.</span>
+              </div>
+              <div class="cm-cell cm-tp">
+                <strong id="cm-tp">-</strong>
+                <span>TP · Evasao Detectada</span>
+              </div>
+            </div>
+            <div class="kv-list" id="champion-test-metrics" style="margin-top: 14px;">
+              <div class="kv-item"><span>F1-Score (test)</span><strong id="champ-f1">-</strong></div>
+              <div class="kv-item"><span>ROC-AUC (test)</span><strong id="champ-roc">-</strong></div>
+              <div class="kv-item"><span>Precision / Recall</span><strong id="champ-pr-rec">-</strong></div>
+              <div class="kv-item"><span>Melhores Hiperparametros</span><strong id="champ-params">-</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Top 10 Features por Importancia Global (<code>mean(|SHAP|)</code>)</h2>
+            <p class="subtitle">
+              Extraido de <code>artifacts/error_analysis.md</code> sobre <code>X_test</code> (classe positiva <code>Dropout = 1</code>).
+            </p>
+            <div class="shap-bars" id="shap-top10-bars">
+              <p class="muted-note">Carregando ranking SHAP...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Grafico Oficial SHAP Summary (<code>GET /api/artifacts/shap_summary.png</code>)</h2>
+          <p class="subtitle">
+            Distribuicao dos impactos locais e direcao de risco das principais variaveis no conjunto de teste.
+          </p>
+          <div class="shap-img-box" id="shap-image-container">
+            <img id="shap-summary-img" src="/api/artifacts/shap_summary.png" alt="Grafico SHAP Summary do modelo campeao LightGBM">
+            <p id="shap-img-fallback" class="muted-note" style="display:none;">
+              Grafico SHAP indisponivel. Execute <code>uv run python -m src.modeling.interpretability</code> para gera-lo.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: SIMULADOR AO VIVO (/predict & /predict/batch) -->
+    <section id="tab-simulator" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-simulator">
+      <div class="section-stack">
+        <main class="grid">
+          <section class="card" aria-labelledby="form-heading">
+            <h2 id="form-heading">1. Perfil do Estudante (Apos 1º Semestre)</h2>
+            <p class="subtitle">
+              Selecione um perfil real do conjunto de teste ou ajuste rapidamente as variaveis de maior impacto SHAP.
+            </p>
+
+            <div class="preset-row">
+              <button type="button" id="btn-preset-high" class="preset-btn preset-high">
+                <strong>Alto Risco — Dropout</strong>
+                <span>0 UCs aprovadas · mensalidade em atraso · nota 0.0</span>
+              </button>
+              <button type="button" id="btn-preset-low" class="preset-btn preset-low">
+                <strong>Baixo Risco — Graduate</strong>
+                <span>18 UCs aprovadas · mensalidade em dia · nota 11.67</span>
+              </button>
+            </div>
+
+            <div class="fields-grid">
+              <div class="field">
+                <label for="f-cu_1st_approved">
+                  UCs Aprovadas (1º sem.)
+                  <span class="shap-tag">SHAP #1</span>
+                </label>
+                <input id="f-cu_1st_approved" data-key="cu_1st_approved" data-type="int" type="number" min="0" max="30" step="1">
+                <small><code>cu_1st_approved</code> (inteiro &ge; 0)</small>
+              </div>
+
+              <div class="field">
+                <label for="f-tuition_fees_up_to_date">
+                  Mensalidades em Dia
+                  <span class="shap-tag">SHAP #2</span>
+                </label>
+                <select id="f-tuition_fees_up_to_date" data-key="tuition_fees_up_to_date" data-type="int">
+                  <option value="1">1 — Sim (em dia)</option>
+                  <option value="0">0 — Nao (em atraso)</option>
+                </select>
+                <small><code>tuition_fees_up_to_date</code> (binario 0/1)</small>
+              </div>
+
+              <div class="field">
+                <label for="f-cu_1st_enrolled">
+                  UCs Matriculadas (1º sem.)
+                  <span class="shap-tag">SHAP #3</span>
+                </label>
+                <input id="f-cu_1st_enrolled" data-key="cu_1st_enrolled" data-type="int" type="number" min="0" max="30" step="1">
+                <small><code>cu_1st_enrolled</code> (inteiro &ge; 0)</small>
+              </div>
+
+              <div class="field">
+                <label for="f-cu_1st_grade">
+                  Media de Notas (1º sem.)
+                  <span class="shap-tag">SHAP #4</span>
+                </label>
+                <input id="f-cu_1st_grade" data-key="cu_1st_grade" data-type="float" type="number" min="0" max="20" step="0.01">
+                <small><code>cu_1st_grade</code> (escala 0.0 a 20.0)</small>
+              </div>
+
+              <div class="field">
+                <label for="f-scholarship_holder">
+                  Bolsista
+                  <span class="shap-tag">SHAP #5</span>
+                </label>
+                <select id="f-scholarship_holder" data-key="scholarship_holder" data-type="int">
+                  <option value="0">0 — Nao</option>
+                  <option value="1">1 — Sim (bolsista)</option>
+                </select>
+                <small><code>scholarship_holder</code> (binario 0/1)</small>
+              </div>
+
+              <div class="field">
+                <label for="f-age_at_enrollment">
+                  Idade na Matricula
+                  <span class="shap-tag">SHAP #6</span>
+                </label>
+                <input id="f-age_at_enrollment" data-key="age_at_enrollment" data-type="int" type="number" min="15" max="100" step="1">
+                <small><code>age_at_enrollment</code> (15 a 100 anos)</small>
+              </div>
+            </div>
+
+            <details class="json-box">
+              <summary>Editor JSON completo (30 features do contrato feature_schema.json)</summary>
+              <textarea id="payload-json" spellcheck="false" aria-label="Payload JSON com 30 features"></textarea>
+            </details>
+
+            <div class="submit-row">
+              <button type="button" id="btn-predict" class="primary-btn">
+                Calcular Risco de Evasao (POST /predict)
+              </button>
+              <button type="button" id="btn-predict-batch" class="secondary-btn">
+                Testar Lote: 2 Perfis (POST /predict/batch)
+              </button>
+              <span id="active-profile-label" class="muted-note"></span>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="result-heading">
+            <h2 id="result-heading">2. Resultado da Inferencia Unitaria</h2>
+            <p class="subtitle">
+              Classificacao calibrada pelo limiar de decisao otimizado na validacao (<code>decision_threshold</code>).
+            </p>
+
+            <div id="error-box" class="error-box" role="alert"></div>
+
+            <div class="result-banner">
+              <div class="result-header">
+                <div>
+                  <div class="pred-label">Classe Prevista</div>
+                  <div id="res-prediction" class="pred-class">—</div>
+                </div>
+                <span id="res-risk-badge" class="risk-badge">Aguardando</span>
+              </div>
+
+              <div class="prob-section">
+                <div class="prob-labels">
+                  <span>Probabilidade de Evasao (<code>Dropout</code>)</span>
+                  <span id="res-prob-text">—</span>
+                </div>
+                <div class="prob-track">
+                  <div id="res-prob-fill" class="prob-fill"></div>
+                </div>
+                <div class="threshold-marker">
+                  <div id="res-threshold-line" class="threshold-line" style="left: 55%;" title="Limiar de decisao"></div>
+                </div>
+                <div class="prob-legend">
+                  <span>Baixo (&lt; 35%)</span>
+                  <span id="res-threshold-caption">Medio (35% a 55%)</span>
+                  <span>Alto (&ge; limiar)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kv-list">
+              <div class="kv-item">
+                <span>Target Binario</span>
+                <strong id="res-target">—</strong>
+              </div>
+              <div class="kv-item">
+                <span>Decision Threshold</span>
+                <strong id="res-threshold">—</strong>
+              </div>
+              <div class="kv-item">
+                <span>Versao do Modelo</span>
+                <strong id="res-model-version">—</strong>
+              </div>
+              <div class="kv-item">
+                <span>MLflow Run ID</span>
+                <strong id="res-run-id">—</strong>
+              </div>
+            </div>
+
+            <details class="json-box" style="margin-top: 16px;">
+              <summary>Resposta JSON bruta de <code>POST /predict</code></summary>
+              <pre id="raw-response" class="json-pre">{}</pre>
+            </details>
+          </section>
+        </main>
+
+        <section class="card" aria-labelledby="batch-heading">
+          <h2 id="batch-heading">3. Teste em Lote ao Vivo (<code>POST /predict/batch</code>)</h2>
+          <p class="subtitle">
+            Executa os dois perfis reais (<strong>Alto Risco — Dropout</strong> e <strong>Baixo Risco — Graduate</strong>)
+            em uma unica chamada HTTP <code>POST /predict/batch</code>.
+          </p>
+          <div id="batch-error-box" class="error-box" role="alert"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Perfil Enviado</th>
+                  <th>Classe Prevista</th>
+                  <th>Target</th>
+                  <th>Probabilidade</th>
+                  <th>Nivel de Risco</th>
+                  <th>Threshold</th>
+                  <th>Versao</th>
+                </tr>
+              </thead>
+              <tbody id="batch-results-tbody">
+                <tr>
+                  <td colspan="8" class="muted-note">
+                    Clique em <strong>Testar Lote: 2 Perfis (POST /predict/batch)</strong> acima para executar a predicao em lote ao vivo.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="json-box" style="margin-top: 14px;">
+            <summary>Resposta JSON bruta de <code>POST /predict/batch</code></summary>
+            <pre id="raw-batch-response" class="json-pre">{}</pre>
+          </details>
+        </section>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -703,6 +1545,7 @@
       const PRESETS = {
         high: {
           label: "Perfil carregado: Alto Risco — Dropout (test.parquet)",
+          shortName: "Alto Risco — Dropout",
           payload: {
             marital_status: 2,
             application_mode: 39,
@@ -738,6 +1581,7 @@
         },
         low: {
           label: "Perfil carregado: Baixo Risco — Graduate (test.parquet)",
+          shortName: "Baixo Risco — Graduate",
           payload: {
             marital_status: 1,
             application_mode: 43,
@@ -773,20 +1617,60 @@
         }
       };
 
+      const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+      const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
       const quickInputs = Array.from(document.querySelectorAll("[data-key]"));
       const jsonArea = document.getElementById("payload-json");
       const errorBox = document.getElementById("error-box");
+      const batchErrorBox = document.getElementById("batch-error-box");
       const activeProfileLabel = document.getElementById("active-profile-label");
       const btnPredict = document.getElementById("btn-predict");
+      const btnPredictBatch = document.getElementById("btn-predict-batch");
 
-      function showError(msg) {
-        errorBox.textContent = msg;
-        errorBox.style.display = "block";
+      function activateTab(tabId) {
+        tabButtons.forEach(function (btn) {
+          const isMatch = btn.getAttribute("data-tab") === tabId;
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+        });
+        tabPanels.forEach(function (panel) {
+          panel.classList.toggle("active", panel.id === tabId);
+        });
       }
 
-      function clearError() {
-        errorBox.textContent = "";
-        errorBox.style.display = "none";
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activateTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtInt(n) {
+        if (n === null || n === undefined) return "-";
+        return Number(n).toLocaleString("pt-BR");
+      }
+
+      function fmtDec(n, digits) {
+        if (n === null || n === undefined) return "-";
+        return Number(n).toFixed(digits === undefined ? 4 : digits);
+      }
+
+      function showError(box, msg) {
+        box.textContent = msg;
+        box.style.display = "block";
+      }
+
+      function clearError(box) {
+        box.textContent = "";
+        box.style.display = "none";
       }
 
       function syncInputsFromObject(obj) {
@@ -805,7 +1689,7 @@
         jsonArea.value = JSON.stringify(copy, null, 2);
         syncInputsFromObject(copy);
         activeProfileLabel.textContent = preset.label;
-        clearError();
+        clearError(errorBox);
         if (autoPredict) {
           runPrediction();
         }
@@ -821,9 +1705,9 @@
             current[key] = dtype === "int" ? parseInt(el.value, 10) : parseFloat(el.value);
             jsonArea.value = JSON.stringify(current, null, 2);
             activeProfileLabel.textContent = "Perfil editado manualmente";
-            clearError();
-          } catch (err) {
-            showError("JSON invalido no editor completo: corrija o JSON ou recarregue um perfil pronto.");
+            clearError(errorBox);
+          } catch (_err) {
+            showError(errorBox, "JSON invalido no editor completo: corrija o JSON ou recarregue um perfil pronto.");
           }
         });
       });
@@ -832,42 +1716,225 @@
         try {
           const parsed = JSON.parse(jsonArea.value);
           syncInputsFromObject(parsed);
-          clearError();
+          clearError(errorBox);
         } catch (_err) {
           /* aguarda conclusao da edicao manual */
         }
       });
 
-      async function fetchHealth() {
+      function renderHealthHeader(data) {
         const badge = document.getElementById("health-badge");
         const statusText = document.getElementById("health-status-text");
+        badge.classList.remove("ok", "degraded");
+        badge.classList.add(data.status === "ok" ? "ok" : "degraded");
+        statusText.textContent = data.status === "ok"
+          ? "API Online (status: ok)"
+          : "Modo Degradado (status: degraded)";
+
+        document.getElementById("meta-model-name").textContent = data.model_name || "indisponivel";
+        document.getElementById("meta-model-version").textContent = data.model_version || "-";
+        document.getElementById("meta-threshold").textContent =
+          data.decision_threshold !== null && data.decision_threshold !== undefined
+            ? Number(data.decision_threshold).toFixed(2)
+            : "-";
+        document.getElementById("meta-dataset-version").textContent = data.dataset_version || "-";
+        document.getElementById("meta-run-id").textContent = data.mlflow_run_id || "-";
+
+        if (data.status !== "ok" && data.detail) {
+          showError(errorBox, "Aviso /health: " + data.detail);
+        }
+      }
+
+      async function fetchHealth() {
         try {
           const resp = await fetch("/health");
           const data = await resp.json();
-          badge.classList.remove("ok", "degraded");
-          badge.classList.add(data.status === "ok" ? "ok" : "degraded");
-          statusText.textContent = data.status === "ok"
-            ? "API Online (status: ok)"
-            : "Modo Degradado (status: degraded)";
-
-          document.getElementById("meta-model-name").textContent = data.model_name || "indisponivel";
-          document.getElementById("meta-model-version").textContent = data.model_version || "-";
-          document.getElementById("meta-threshold").textContent =
-            data.decision_threshold !== null && data.decision_threshold !== undefined
-              ? Number(data.decision_threshold).toFixed(2)
-              : "-";
-          document.getElementById("meta-dataset-version").textContent = data.dataset_version || "-";
-          document.getElementById("meta-run-id").textContent = data.mlflow_run_id || "-";
-
-          if (data.status !== "ok" && data.detail) {
-            showError("Aviso /health: " + data.detail);
-          }
-        } catch (err) {
+          renderHealthHeader(data);
+        } catch (_err) {
+          const badge = document.getElementById("health-badge");
           badge.classList.remove("ok");
           badge.classList.add("degraded");
-          statusText.textContent = "Falha ao consultar /health";
+          document.getElementById("health-status-text").textContent = "Falha ao consultar /health";
         }
       }
+
+      function renderOverview(data) {
+        if (!data) return;
+
+        if (data.health) {
+          renderHealthHeader(data.health);
+        }
+
+        const raw = data.raw_manifest;
+        const proc = data.processed_manifest;
+        const meta = data.model_metadata;
+        const exp = data.experiments;
+        const errSum = data.error_summary;
+
+        // KPIs Aba 1
+        if (raw) {
+          document.getElementById("kpi-raw-rows").textContent = fmtInt(raw.linhas);
+          document.getElementById("kpi-raw-cols").textContent = fmtInt(raw.colunas) + " colunas originais";
+        }
+        if (proc && proc.counts) {
+          document.getElementById("kpi-filtered-rows").textContent = fmtInt(proc.counts.filtered_rows);
+          document.getElementById("kpi-n-features").textContent = fmtInt(proc.n_features);
+        }
+        if (meta && meta.test_metrics) {
+          document.getElementById("kpi-test-f1").textContent = fmtDec(meta.test_metrics.f1, 4);
+          document.getElementById("kpi-threshold-sub").textContent =
+            "Limiar " + fmtDec(meta.decision_threshold, 2) + " (" + escapeHtml(meta.model_name) + ")";
+          document.getElementById("kpi-test-roc").textContent = fmtDec(meta.test_metrics.roc_auc, 4);
+          document.getElementById("kpi-test-pr").textContent = "PR-AUC: " + fmtDec(meta.test_metrics.pr_auc, 4);
+        }
+
+        // Aba 2: Manifestos
+        const rawBox = document.getElementById("raw-manifest-box");
+        if (raw) {
+          rawBox.innerHTML = [
+            '<div class="manifest-row"><span>Versao</span><code>' + escapeHtml(raw.versao) + '</code></div>',
+            '<div class="manifest-row"><span>Data da coleta</span><code>' + escapeHtml(raw.data_coleta) + '</code></div>',
+            '<div class="manifest-row"><span>Dimensoes</span><code>' + fmtInt(raw.linhas) + ' linhas x ' + fmtInt(raw.colunas) + ' colunas</code></div>',
+            '<div class="manifest-row"><span>Filtros</span><code>' + escapeHtml(raw.filtros) + '</code></div>',
+            '<div class="manifest-row"><span>SHA-256</span><code>' + escapeHtml(raw.sha256) + '</code></div>'
+          ].join("");
+        } else {
+          rawBox.innerHTML = '<div class="manifest-row"><span>raw_v1.0.0.json nao encontrado.</span></div>';
+        }
+
+        const procBox = document.getElementById("processed-manifest-box");
+        if (proc) {
+          const lineage = proc.lineage || {};
+          const counts = proc.counts || {};
+          procBox.innerHTML = [
+            '<div class="manifest-row"><span>Versao / Seed</span><code>v' + escapeHtml(proc.version) + ' · seed=' + escapeHtml(proc.seed) + '</code></div>',
+            '<div class="manifest-row"><span>Classes / Features</span><code>' + escapeHtml((proc.classes_mantidas || []).join(" vs ")) + ' · ' + fmtInt(proc.n_features) + ' features</code></div>',
+            '<div class="manifest-row"><span>Contagens</span><code>raw=' + fmtInt(counts.raw_rows) + ' -> filtrado=' + fmtInt(counts.filtered_rows) + ' (duplicatas=' + fmtInt(counts.duplicates_removed) + ')</code></div>',
+            '<div class="manifest-row"><span>Raw Manifest SHA-256</span><code>' + escapeHtml(lineage.raw_manifest_sha256 || "-") + '</code></div>',
+            '<div class="manifest-row"><span>Raw Data SHA-256</span><code>' + escapeHtml(lineage.raw_data_sha256 || "-") + '</code></div>'
+          ].join("");
+        } else {
+          procBox.innerHTML = '<div class="manifest-row"><span>processed_v1.0.0.json nao encontrado.</span></div>';
+        }
+
+        // Aba 2: Splits
+        const splitsBox = document.getElementById("splits-bars-box");
+        if (proc && proc.splits) {
+          const order = [
+            { key: "train", title: "Treino (train.parquet — 70%)" },
+            { key: "val", title: "Validacao (val.parquet — 15%)" },
+            { key: "test", title: "Teste (test.parquet — 15%)" }
+          ];
+          splitsBox.innerHTML = order.map(function (item) {
+            const sp = proc.splits[item.key];
+            if (!sp) return "";
+            const dropPct = (Number(sp.dropout_rate) * 100).toFixed(2);
+            const gradPct = (100 - Number(sp.dropout_rate) * 100).toFixed(2);
+            return (
+              '<div>' +
+                '<div class="split-item-header">' +
+                  '<span>' + escapeHtml(item.title) + ': <strong>' + fmtInt(sp.rows) + '</strong> linhas</span>' +
+                  '<span class="muted-note">Dropout: ' + fmtInt(sp.dropout_count) + ' (' + dropPct + '%) · Graduate: ' + fmtInt(sp.graduate_count) + ' (' + gradPct + '%) · SHA-256: <code>' + escapeHtml(String(sp.sha256).slice(0, 12)) + '...</code></span>' +
+                '</div>' +
+                '<div class="split-track">' +
+                  '<div class="split-seg-dropout" style="width:' + dropPct + '%;">' + dropPct + '% Dropout</div>' +
+                  '<div class="split-seg-graduate" style="width:' + gradPct + '%;">' + gradPct + '% Graduate</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        // Aba 3: Ranking Experimentos
+        const expBody = document.getElementById("experiments-tbody");
+        if (exp && Array.isArray(exp.ranking)) {
+          document.getElementById("experiments-subtitle").innerHTML =
+            "Experimento <code>" + escapeHtml(exp.experiment_name) + "</code> · Criterio primario: <code>" +
+            escapeHtml(exp.selection_metric) + "</code> · Campeao: <strong>" + escapeHtml(exp.champion_model) + "</strong>.";
+          expBody.innerHTML = exp.ranking.map(function (row) {
+            const m = row.val_metrics || {};
+            const isChamp = row.model_name === exp.champion_model;
+            return (
+              '<tr class="' + (isChamp ? 'champion-row' : '') + '">' +
+                '<td>#' + escapeHtml(row.rank) + '</td>' +
+                '<td><code>' + escapeHtml(row.model_name) + '</code>' + (isChamp ? '<span class="pill-champion">Campeao</span>' : '') + '</td>' +
+                '<td>' + fmtDec(m.accuracy, 4) + '</td>' +
+                '<td>' + fmtDec(m.precision, 4) + '</td>' +
+                '<td>' + fmtDec(m.recall, 4) + '</td>' +
+                '<td><strong>' + fmtDec(m.f1, 4) + '</strong></td>' +
+                '<td>' + fmtDec(m.roc_auc, 4) + '</td>' +
+                '<td>' + fmtDec(m.pr_auc, 4) + '</td>' +
+                '<td><code>' + escapeHtml(String(row.mlflow_run_id || "-").slice(0, 12)) + '...</code></td>' +
+              '</tr>'
+            );
+          }).join("");
+        } else {
+          expBody.innerHTML = '<tr><td colspan="9">experiment_report.json indisponivel.</td></tr>';
+        }
+
+        // Aba 3: Campeao Tunado & Matriz de Confusao
+        if (meta && meta.test_metrics) {
+          document.getElementById("champ-f1").textContent = fmtDec(meta.test_metrics.f1, 4);
+          document.getElementById("champ-roc").textContent = fmtDec(meta.test_metrics.roc_auc, 4);
+          document.getElementById("champ-pr-rec").textContent =
+            fmtDec(meta.test_metrics.precision, 4) + " / " + fmtDec(meta.test_metrics.recall, 4);
+          document.getElementById("champ-params").textContent = JSON.stringify(meta.best_params || {});
+          document.getElementById("champion-summary-subtitle").innerHTML =
+            "Modelo <code>" + escapeHtml(meta.model_name) + " v" + escapeHtml(meta.model_version) +
+            "</code> com <code>decision_threshold = " + fmtDec(meta.decision_threshold, 2) +
+            "</code> travado em <code>val</code> e avaliado em <code>test</code>.";
+        }
+
+        if (errSum && errSum.confusion_matrix) {
+          const cm = errSum.confusion_matrix;
+          document.getElementById("cm-tp").textContent = fmtInt(cm.tp);
+          document.getElementById("cm-fp").textContent = fmtInt(cm.fp);
+          document.getElementById("cm-tn").textContent = fmtInt(cm.tn);
+          document.getElementById("cm-fn").textContent = fmtInt(cm.fn);
+        }
+
+        // Aba 3: Top 10 SHAP
+        const shapContainer = document.getElementById("shap-top10-bars");
+        if (errSum && Array.isArray(errSum.top_shap) && errSum.top_shap.length > 0) {
+          const maxVal = Math.max.apply(null, errSum.top_shap.map(function (s) { return Number(s.mean_abs_shap) || 0; })) || 1;
+          shapContainer.innerHTML = errSum.top_shap.map(function (item) {
+            const widthPct = Math.max(4, (Number(item.mean_abs_shap) / maxVal) * 100).toFixed(1);
+            return (
+              '<div class="shap-bar-row" title="' + escapeHtml(item.direction) + '">' +
+                '<div><strong>#' + escapeHtml(item.rank) + '</strong> <code>' + escapeHtml(item.feature) + '</code></div>' +
+                '<div class="shap-bar-track"><div class="shap-bar-fill" style="width:' + widthPct + '%;"></div></div>' +
+                '<div style="text-align:right;"><code>' + fmtDec(item.mean_abs_shap, 4) + '</code></div>' +
+              '</div>'
+            );
+          }).join("");
+        } else {
+          shapContainer.innerHTML = '<p class="muted-note">error_analysis.md indisponivel.</p>';
+        }
+
+        // Aba 3: Imagem SHAP
+        const shapImg = document.getElementById("shap-summary-img");
+        const shapFallback = document.getElementById("shap-img-fallback");
+        if (data.shap_image_available === false) {
+          shapImg.style.display = "none";
+          shapFallback.style.display = "block";
+        }
+      }
+
+      async function fetchOverview() {
+        try {
+          const resp = await fetch("/api/overview");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          renderOverview(data);
+        } catch (_err) {
+          /* mantem estado inicial sem travar a pagina */
+        }
+      }
+
+      document.getElementById("shap-summary-img").addEventListener("error", function () {
+        this.style.display = "none";
+        document.getElementById("shap-img-fallback").style.display = "block";
+      });
 
       function renderPrediction(data) {
         const pct = Math.max(0, Math.min(100, data.dropout_probability * 100));
@@ -904,12 +1971,12 @@
       }
 
       async function runPrediction() {
-        clearError();
+        clearError(errorBox);
         let payload;
         try {
           payload = JSON.parse(jsonArea.value);
         } catch (err) {
-          showError("Erro de sintaxe no JSON das 30 features: " + err.message);
+          showError(errorBox, "Erro de sintaxe no JSON das 30 features: " + err.message);
           return;
         }
 
@@ -927,14 +1994,63 @@
             const detail = typeof body.detail === "string"
               ? body.detail
               : JSON.stringify(body.detail, null, 2);
-            showError("HTTP " + resp.status + " em POST /predict:\n" + detail);
+            showError(errorBox, "HTTP " + resp.status + " em POST /predict:\n" + detail);
             return;
           }
           renderPrediction(body);
         } catch (err) {
-          showError("Falha de rede ao chamar POST /predict: " + err.message);
+          showError(errorBox, "Falha de rede ao chamar POST /predict: " + err.message);
         } finally {
           btnPredict.disabled = false;
+        }
+      }
+
+      async function runBatchPrediction() {
+        clearError(batchErrorBox);
+        const students = [
+          JSON.parse(JSON.stringify(PRESETS.high.payload)),
+          JSON.parse(JSON.stringify(PRESETS.low.payload))
+        ];
+        const labels = [PRESETS.high.shortName, PRESETS.low.shortName];
+
+        btnPredictBatch.disabled = true;
+        try {
+          const resp = await fetch("/predict/batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ students: students })
+          });
+          const body = await resp.json();
+          document.getElementById("raw-batch-response").textContent = JSON.stringify(body, null, 2);
+
+          if (!resp.ok) {
+            const detail = typeof body.detail === "string"
+              ? body.detail
+              : JSON.stringify(body.detail, null, 2);
+            showError(batchErrorBox, "HTTP " + resp.status + " em POST /predict/batch:\n" + detail);
+            return;
+          }
+
+          const tbody = document.getElementById("batch-results-tbody");
+          tbody.innerHTML = (body.predictions || []).map(function (pred, idx) {
+            const probPct = (Number(pred.dropout_probability) * 100).toFixed(2) + "%";
+            return (
+              "<tr>" +
+                "<td>" + (idx + 1) + "</td>" +
+                "<td><strong>" + escapeHtml(labels[idx] || ("Estudante " + (idx + 1))) + "</strong></td>" +
+                "<td><strong>" + escapeHtml(pred.prediction) + "</strong></td>" +
+                "<td><code>" + escapeHtml(pred.target) + "</code></td>" +
+                "<td><strong>" + probPct + "</strong></td>" +
+                '<td><span class="risk-badge risk-' + escapeHtml(pred.risk_level) + '">Risco ' + escapeHtml(pred.risk_level) + "</span></td>" +
+                "<td>" + Number(pred.decision_threshold).toFixed(2) + "</td>" +
+                "<td><code>" + escapeHtml(pred.model_version) + "</code></td>" +
+              "</tr>"
+            );
+          }).join("");
+        } catch (err) {
+          showError(batchErrorBox, "Falha de rede ao chamar POST /predict/batch: " + err.message);
+        } finally {
+          btnPredictBatch.disabled = false;
         }
       }
 
@@ -945,8 +2061,10 @@
         loadPreset("low", true);
       });
       btnPredict.addEventListener("click", runPrediction);
+      btnPredictBatch.addEventListener("click", runBatchPrediction);
 
       fetchHealth();
+      fetchOverview();
       loadPreset("high", true);
     })();
   </script>
