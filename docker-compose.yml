@@ -1,0 +1,57 @@
+services:
+  mlflow:
+    build: .
+    ports:
+      - "5000:5000"
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - sqlite:////app/mlflow_store/mlflow.db
+      - --default-artifact-root
+      - /app/mlruns
+      - --serve-artifacts
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+    volumes:
+      - ./mlflow_store:/app/mlflow_store
+      - ./mlruns:/app/mlruns
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_UI_URL: http://127.0.0.1:5000
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./contracts:/app/contracts
+      - ./params.yaml:/app/params.yaml
+
+  pipeline:
+    build: .
+    profiles: ["pipeline"]
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    command: ["python", "-m", "src.pipeline.runner"]
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./contracts:/app/contracts
+      - ./params.yaml:/app/params.yaml

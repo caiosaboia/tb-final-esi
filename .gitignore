@@ -24,11 +24,13 @@ data/**
 
 # MLflow local & model binaries (JSON/MD/PNG permanecem rastreaveis)
 mlruns/
+mlflow_store/
 mlflow.db
 artifacts/*.joblib
 !artifacts/*.json
 !artifacts/*.md
 !artifacts/*.png
+artifacts/pipeline_state.json
 
 # Environment & IDE
 .env

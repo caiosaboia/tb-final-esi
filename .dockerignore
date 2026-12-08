@@ -1,0 +1,15 @@
+.git/
+.venv/
+.specs/
+__pycache__/
+**/__pycache__/
+*.pyc
+**/*.pyc
+.pytest_cache/
+mlruns/
+mlflow_store/
+mlflow.db
+data/raw/*.csv
+data/processed/*.parquet
+artifacts/*.joblib
+artifacts/pipeline_state.json
