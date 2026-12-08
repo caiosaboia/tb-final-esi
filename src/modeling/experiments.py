@@ -6,6 +6,7 @@ Execucao (na raiz do repositorio):
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,7 @@ from src.modeling.common import (
     carregar_split,
     construir_preprocessador,
     imprimir_metricas,
+    resolver_manifesto_processed_mais_recente,
 )
 
 SEED = 42
@@ -37,7 +39,10 @@ REPORT_PATH = RAIZ / "artifacts" / "experiment_report.json"
 
 
 def get_tracking_uri(raiz: Path = RAIZ) -> str:
-    """Retorna o URI SQLite local para o MLflow Tracking."""
+    """Retorna o URI de tracking do MLflow (env HTTP/URI quando na raiz padrao, senao SQLite local)."""
+    env_uri = os.environ.get("MLFLOW_TRACKING_URI", "").strip()
+    if env_uri and Path(raiz).resolve() == RAIZ.resolve():
+        return env_uri
     return f"sqlite:///{(Path(raiz) / 'mlflow.db').as_posix()}"
 
 
@@ -45,25 +50,37 @@ def configurar_mlflow(
     experiment_name: str = EXPERIMENT_NAME,
     raiz: Path = RAIZ,
 ) -> str:
-    """Configura o MLflow Tracking local (SQLite + mlruns/) e seleciona o experimento."""
+    """Configura o MLflow Tracking (remoto HTTP ou SQLite + mlruns/ local) e seleciona o experimento."""
     raiz = Path(raiz)
-    mlruns_dir = raiz / "mlruns"
-    mlruns_dir.mkdir(parents=True, exist_ok=True)
-
     tracking_uri = get_tracking_uri(raiz)
     mlflow.set_tracking_uri(tracking_uri)
 
+    is_remote = tracking_uri.startswith(("http://", "https://"))
+    mlruns_dir = raiz / "mlruns"
+    if not is_remote:
+        mlruns_dir.mkdir(parents=True, exist_ok=True)
+
     if mlflow.get_experiment_by_name(experiment_name) is None:
-        mlflow.create_experiment(
-            experiment_name,
-            artifact_location=mlruns_dir.as_uri(),
-        )
+        if is_remote:
+            mlflow.create_experiment(experiment_name)
+        else:
+            mlflow.create_experiment(
+                experiment_name,
+                artifact_location=mlruns_dir.as_uri(),
+            )
     mlflow.set_experiment(experiment_name)
     return tracking_uri
 
 
-def carregar_linhagem(manifest_path: Path = PROCESSED_MANIFEST) -> dict[str, str]:
-    """Le versao e SHA-256 do split de treino a partir do manifesto processed."""
+def carregar_linhagem(
+    manifest_path: Path | None = None,
+    raiz: Path = RAIZ,
+) -> dict[str, str]:
+    """Le versao e SHA-256 do split de treino a partir do manifesto processed mais recente."""
+    if manifest_path is None:
+        manifest_path = resolver_manifesto_processed_mais_recente(
+            Path(raiz) / "data" / "manifests"
+        )
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     return {
         "dataset_version": str(manifest["version"]),
@@ -121,20 +138,21 @@ def construir_candidatos(seed: int = SEED) -> dict[str, tuple[bool, object, dict
 def run_experiments(
     processed_dir: Path = PROCESSED_DIR,
     schema_path: Path = SCHEMA_PATH,
-    manifest_path: Path = PROCESSED_MANIFEST,
+    manifest_path: Path | None = None,
     report_path: Path = REPORT_PATH,
     raiz: Path = RAIZ,
+    seed: int = SEED,
 ) -> dict:
     """Treina e avalia as 4 familias em train/val, loga no MLflow e salva o relatorio."""
     schema = carregar_schema(schema_path)
     X_train, y_train = carregar_split("train", schema, processed_dir)
     X_val, y_val = carregar_split("val", schema, processed_dir)
-    linhagem = carregar_linhagem(manifest_path)
+    linhagem = carregar_linhagem(manifest_path=manifest_path, raiz=raiz)
 
     configurar_mlflow(EXPERIMENT_NAME, raiz)
 
     resultados: list[dict] = []
-    for model_name, (escalar, estimator, model_params) in construir_candidatos().items():
+    for model_name, (escalar, estimator, model_params) in construir_candidatos(seed=seed).items():
         pipeline = Pipeline(
             steps=[
                 ("prep", construir_preprocessador(schema, escalar_numericas=escalar)),
@@ -197,15 +215,27 @@ def run_experiments(
 
     report_path = Path(report_path)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    report_tmp = report_path.with_name(f"{report_path.name}.tmp")
+    report_tmp.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    os.replace(report_tmp, report_path)
     return report
 
 
-def main() -> None:
-    report = run_experiments()
+def main(seed: int = SEED) -> None:
+    report = run_experiments(seed=seed)
     print(f"Modelo campeao selecionado: {report['champion_model']}")
     print(f"Relatorio salvo em: {REPORT_PATH}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Executa experimentos comparativos de 4 familias no MLflow."
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=SEED,
+        help="Seed aleatoria para os estimadores.",
+    )
+    args = parser.parse_args()
+    main(seed=args.seed)

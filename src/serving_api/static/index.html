@@ -1020,6 +1020,274 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+
+    /* Aba 5: Pipeline & Versoes */
+    .pipeline-controls-grid {
+      display: grid;
+      grid-template-columns: minmax(170px, 1fr) minmax(130px, 0.8fr) minmax(220px, 1.2fr);
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .pipeline-controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .checkbox-field input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .pipeline-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feedback-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .feedback-banner.info {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .feedback-banner.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .feedback-banner.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .feedback-banner.err {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .pipeline-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+
+    .pipeline-summary-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+    }
+
+    .pipeline-stages-flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1080px) {
+      .pipeline-stages-flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 580px) {
+      .pipeline-stages-flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 4px solid #94a3b8;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stage-card.stage-running {
+      border-top-color: var(--primary);
+      background: #f8fbff;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+    }
+
+    .stage-card.stage-completed {
+      border-top-color: #16a34a;
+    }
+
+    .stage-card.stage-failed {
+      border-top-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .stage-card.stage-skipped {
+      border-top-color: #d97706;
+    }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stage-step-num {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stage-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stage-desc {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stage-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stage-detail {
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .status-pill.status-idle,
+    .status-pill.status-pending {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .status-pill.status-running {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .status-pill.status-completed,
+    .status-pill.status-active,
+    .status-pill.status-serving {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .status-pill.status-skipped {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .status-pill.status-failed {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .layer-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .layer-processed {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .layer-raw {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
   </style>
 </head>
 <body>
@@ -1043,6 +1311,7 @@
       <div class="health-meta">
         <span>Modelo: <code id="meta-model-name">-</code></span>
         <span>Versao: <code id="meta-model-version">-</code></span>
+        <span>Registry: <code id="meta-registry-version">-</code></span>
         <span>Threshold: <code id="meta-threshold">-</code></span>
         <span>Dataset: <code id="meta-dataset-version">-</code></span>
         <span>MLflow Run: <code id="meta-run-id">-</code></span>
@@ -1059,6 +1328,9 @@
         </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-simulator" id="btn-tab-simulator">
           4. Simulador ao Vivo (/predict &amp; /predict/batch)
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-versions" id="btn-tab-versions">
+          5. Pipeline &amp; Versoes
         </button>
       </nav>
     </div>
@@ -1538,6 +1810,213 @@
         </section>
       </div>
     </section>
+
+    <!-- ABA 5: PIPELINE & VERSOES -->
+    <section id="tab-versions" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-versions">
+      <div class="section-stack">
+        <div class="card">
+          <h2>Orquestracao da Pipeline MLOps &amp; Controle de Versoes</h2>
+          <p class="subtitle">
+            Dispare uma nova execucao completa da pipeline (<code>POST /api/pipeline/run</code>), acompanhe as 5 etapas em tempo real
+            (<code>GET /api/pipeline/status</code>), recarregue o binario em memoria sem downtime (<code>POST /api/model/reload</code>)
+            e audite o catalogo de datasets e modelos registrados (<code>GET /api/versions</code>).
+          </p>
+
+          <div class="pipeline-controls-grid">
+            <div class="field">
+              <label for="pipeline-dataset-version">
+                Nova versao do dataset
+                <span class="shap-tag">SemVer</span>
+              </label>
+              <input id="pipeline-dataset-version" type="text" placeholder="1.1.0" pattern="^\d+\.\d+\.\d+$" autocomplete="off">
+              <small>Sugerido automaticamente via <code>next_dataset_version</code> (ex.: <code>1.1.0</code>)</small>
+            </div>
+
+            <div class="field">
+              <label for="pipeline-seed">
+                Seed aleatoria
+              </label>
+              <input id="pipeline-seed" type="number" min="0" max="2147483647" step="1" value="42">
+              <small>Padrao <code>42</code> (split estratificado e modelos)</small>
+            </div>
+
+            <div class="field">
+              <label class="checkbox-field" for="pipeline-skip-extract">
+                <input id="pipeline-skip-extract" type="checkbox" checked>
+                <span>Pular extracao se raw ja existir (<code>skip_extract</code>)</span>
+              </label>
+              <small>Reutiliza <code>data/raw/data.csv</code> local quando disponivel</small>
+            </div>
+          </div>
+
+          <div class="pipeline-actions-bar">
+            <button type="button" id="btn-run-pipeline" class="primary-btn">
+              Executar Nova Versao da Pipeline
+            </button>
+            <button type="button" id="btn-reload-model" class="secondary-btn">
+              Recarregar Modelo Ativo
+            </button>
+            <a id="link-mlflow-ui" class="link-btn" href="#" target="_blank" rel="noopener">
+              Abrir MLflow UI (:5000)
+            </a>
+            <a class="link-btn" href="/api/versions" target="_blank" rel="noopener">
+              JSON /api/versions
+            </a>
+            <a class="link-btn" href="/api/pipeline/status" target="_blank" rel="noopener">
+              JSON /api/pipeline/status
+            </a>
+          </div>
+
+          <div id="pipeline-action-feedback" class="feedback-banner" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Fluxo Visual Explicito das 5 Etapas (<code>extract</code> &rarr; <code>interpretability</code>)</h2>
+          <p class="subtitle">
+            Monitoramento ao vivo via <code>GET /api/pipeline/status</code> (polling automatico a cada <code>2000ms</code> enquanto <code>running</code>).
+          </p>
+
+          <div class="pipeline-summary-strip">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong>Status Geral:</strong>
+              <span id="pipeline-overall-badge" class="status-pill status-idle">idle</span>
+              <span id="pipeline-polling-indicator" class="muted-note"></span>
+            </div>
+            <div class="pipeline-summary-meta">
+              <span>Run ID: <code id="pipeline-meta-run">-</code></span>
+              <span>Dataset alvo: <code id="pipeline-meta-dataset">-</code></span>
+              <span>Seed: <code id="pipeline-meta-seed">-</code></span>
+              <span>Etapa atual: <code id="pipeline-meta-stage">-</code></span>
+              <span>Inicio: <code id="pipeline-meta-started">-</code></span>
+              <span>Fim: <code id="pipeline-meta-finished">-</code></span>
+            </div>
+          </div>
+
+          <div id="pipeline-error-banner" class="feedback-banner err" role="alert" style="margin-top:0; margin-bottom:14px;"></div>
+
+          <div class="pipeline-stages-flow" id="pipeline-stages-flow">
+            <div class="stage-card" data-stage="extract">
+              <div class="stage-top">
+                <span class="stage-step-num">Etapa 1</span>
+                <span class="status-pill status-idle">idle</span>
+              </div>
+              <h3 class="stage-title"><code>extract</code></h3>
+              <p class="stage-desc">Download UCI 697 (<code>scripts/extract.py</code>) e manifesto SHA-256.</p>
+              <div class="stage-footer">
+                <span>Duracao: <strong>—</strong></span>
+                <span class="stage-detail">Aguardando execucao</span>
+              </div>
+            </div>
+
+            <div class="stage-card" data-stage="preprocess">
+              <div class="stage-top">
+                <span class="stage-step-num">Etapa 2</span>
+                <span class="status-pill status-idle">idle</span>
+              </div>
+              <h3 class="stage-title"><code>preprocess</code></h3>
+              <p class="stage-desc">Recorte anti-leakage (30 features), splits Parquet e <code>processed_v*.json</code>.</p>
+              <div class="stage-footer">
+                <span>Duracao: <strong>—</strong></span>
+                <span class="stage-detail">Aguardando execucao</span>
+              </div>
+            </div>
+
+            <div class="stage-card" data-stage="experiments">
+              <div class="stage-top">
+                <span class="stage-step-num">Etapa 3</span>
+                <span class="status-pill status-idle">idle</span>
+              </div>
+              <h3 class="stage-title"><code>experiments</code></h3>
+              <p class="stage-desc">Comparacao das 4 familias de modelos no MLflow Tracking.</p>
+              <div class="stage-footer">
+                <span>Duracao: <strong>—</strong></span>
+                <span class="stage-detail">Aguardando execucao</span>
+              </div>
+            </div>
+
+            <div class="stage-card" data-stage="train_champion">
+              <div class="stage-top">
+                <span class="stage-step-num">Etapa 4</span>
+                <span class="status-pill status-idle">idle</span>
+              </div>
+              <h3 class="stage-title"><code>train_champion</code></h3>
+              <p class="stage-desc">Tuning do campeao, registro no MLflow Model Registry e <code>model.joblib</code>.</p>
+              <div class="stage-footer">
+                <span>Duracao: <strong>—</strong></span>
+                <span class="stage-detail">Aguardando execucao</span>
+              </div>
+            </div>
+
+            <div class="stage-card" data-stage="interpretability">
+              <div class="stage-top">
+                <span class="stage-step-num">Etapa 5</span>
+                <span class="status-pill status-idle">idle</span>
+              </div>
+              <h3 class="stage-title"><code>interpretability</code></h3>
+              <p class="stage-desc">Importancia global SHAP (<code>shap_summary.png</code>) e analise de erros.</p>
+              <div class="stage-footer">
+                <span>Duracao: <strong>—</strong></span>
+                <span class="stage-detail">Aguardando execucao</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Historico de Versoes do Dataset (<code>data/manifests/</code>)</h2>
+          <p class="subtitle" id="datasets-history-subtitle">
+            Manifestos criptograficos das camadas <code>processed</code> (<code>processed_v*.json</code>) e <code>raw</code> (<code>raw_v*.json</code>).
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Camada / Arquivo</th>
+                  <th>Versao</th>
+                  <th>Data (<code>created_at</code>)</th>
+                  <th>Splits (<code>train / val / test</code>)</th>
+                  <th>Taxa Dropout</th>
+                  <th>SHA-256 Curto</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="datasets-versions-tbody">
+                <tr><td colspan="7" class="muted-note">Carregando historico de datasets...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Historico de Versoes do Modelo (MLflow Model Registry)</h2>
+          <p class="subtitle" id="models-history-subtitle">
+            Versoes registradas de <code>evasao-academica-champion</code> consultadas em tempo real via MLflow Tracking/Registry.
+          </p>
+          <div id="mlflow-error-banner" class="feedback-banner warn" role="alert" style="margin-top:0; margin-bottom:14px;"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Versao</th>
+                  <th>Familia</th>
+                  <th>Run ID</th>
+                  <th>Dataset Version</th>
+                  <th>Threshold</th>
+                  <th>F1 (val)</th>
+                  <th>F1 (test)</th>
+                  <th>ROC-AUC (test)</th>
+                  <th>Registrado em</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="models-versions-tbody">
+                <tr><td colspan="10" class="muted-note">Carregando versoes do MLflow Model Registry...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -1733,6 +2212,10 @@
 
         document.getElementById("meta-model-name").textContent = data.model_name || "indisponivel";
         document.getElementById("meta-model-version").textContent = data.model_version || "-";
+        document.getElementById("meta-registry-version").textContent =
+          data.registry_version !== null && data.registry_version !== undefined
+            ? "v" + String(data.registry_version)
+            : "-";
         document.getElementById("meta-threshold").textContent =
           data.decision_threshold !== null && data.decision_threshold !== undefined
             ? Number(data.decision_threshold).toFixed(2)
@@ -1758,8 +2241,12 @@
         }
       }
 
-      function renderOverview(data) {
+      let lastOverviewData = null;
+      let lastVersionsData = null;
+
+      function renderOverview(data, bustImageCache) {
         if (!data) return;
+        lastOverviewData = data;
 
         if (data.health) {
           renderHealthHeader(data.health);
@@ -1917,15 +2404,25 @@
         if (data.shap_image_available === false) {
           shapImg.style.display = "none";
           shapFallback.style.display = "block";
+        } else if (data.shap_image_available === true) {
+          if (bustImageCache) {
+            shapImg.src = "/api/artifacts/shap_summary.png?t=" + Date.now();
+          }
+          shapImg.style.display = "block";
+          shapFallback.style.display = "none";
+        }
+
+        if (lastVersionsData) {
+          renderVersions(lastVersionsData, false);
         }
       }
 
-      async function fetchOverview() {
+      async function fetchOverview(bustImageCache) {
         try {
           const resp = await fetch("/api/overview");
           if (!resp.ok) return;
           const data = await resp.json();
-          renderOverview(data);
+          renderOverview(data, Boolean(bustImageCache));
         } catch (_err) {
           /* mantem estado inicial sem travar a pagina */
         }
@@ -2063,8 +2560,467 @@
       btnPredict.addEventListener("click", runPrediction);
       btnPredictBatch.addEventListener("click", runBatchPrediction);
 
+      /* Aba 5: Pipeline & Versoes */
+      const inputDatasetVersion = document.getElementById("pipeline-dataset-version");
+      const inputSeed = document.getElementById("pipeline-seed");
+      const inputSkipExtract = document.getElementById("pipeline-skip-extract");
+      const btnRunPipeline = document.getElementById("btn-run-pipeline");
+      const btnReloadModel = document.getElementById("btn-reload-model");
+      const linkMlflowUi = document.getElementById("link-mlflow-ui");
+      const pipelineFeedback = document.getElementById("pipeline-action-feedback");
+      const pipelineErrorBanner = document.getElementById("pipeline-error-banner");
+      const mlflowErrorBanner = document.getElementById("mlflow-error-banner");
+
+      let datasetVersionTouched = false;
+      let pipelinePollTimer = null;
+      let wasPipelineRunning = false;
+
+      function buildFallbackMlflowUrl() {
+        return window.location.protocol + "//" + window.location.hostname + ":5000";
+      }
+
+      linkMlflowUi.href = buildFallbackMlflowUrl();
+
+      inputDatasetVersion.addEventListener("input", function () {
+        datasetVersionTouched = inputDatasetVersion.value.trim() !== "";
+      });
+
+      function setPipelineFeedback(kind, message) {
+        if (!message) {
+          pipelineFeedback.textContent = "";
+          pipelineFeedback.className = "feedback-banner";
+          pipelineFeedback.style.display = "none";
+          return;
+        }
+        pipelineFeedback.className = "feedback-banner " + (kind || "info");
+        pipelineFeedback.textContent = message;
+        pipelineFeedback.style.display = "block";
+      }
+
+      function fmtTimestamp(isoStr) {
+        if (!isoStr) return "-";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function renderVersions(data, forceUpdateNextVersion) {
+        if (!data) return;
+        lastVersionsData = data;
+
+        const dynamicMlflowUrl =
+          data.mlflow_ui_url ||
+          (data.models && data.models.mlflow_ui_url) ||
+          buildFallbackMlflowUrl();
+        linkMlflowUi.href = dynamicMlflowUrl;
+
+        if (data.next_dataset_version) {
+          inputDatasetVersion.placeholder = data.next_dataset_version;
+          if (!datasetVersionTouched || forceUpdateNextVersion || !inputDatasetVersion.value.trim()) {
+            inputDatasetVersion.value = data.next_dataset_version;
+            datasetVersionTouched = false;
+          }
+        }
+
+        // Subtitulo & Tabela de Datasets
+        const datasetsSubtitle = document.getElementById("datasets-history-subtitle");
+        datasetsSubtitle.innerHTML =
+          "Versao ativa em servico: <code>" +
+          escapeHtml(data.active_dataset_version ? "v" + data.active_dataset_version : "-") +
+          "</code> · Proxima versao sugerida: <code>v" +
+          escapeHtml(data.next_dataset_version || "-") +
+          "</code>.";
+
+        const allDatasets = Array.isArray(data.datasets) && data.datasets.length > 0
+          ? data.datasets
+          : [].concat(data.processed_datasets || [], data.raw_datasets || []);
+
+        const datasetsTbody = document.getElementById("datasets-versions-tbody");
+        if (allDatasets.length === 0) {
+          datasetsTbody.innerHTML = '<tr><td colspan="7" class="muted-note">Nenhum manifesto encontrado em data/manifests/.</td></tr>';
+        } else {
+          const activeProcOverview = lastOverviewData && lastOverviewData.processed_manifest
+            ? lastOverviewData.processed_manifest
+            : null;
+
+          datasetsTbody.innerHTML = allDatasets.map(function (ds) {
+            const isProcessed = ds.layer === "processed";
+            const isActive = isProcessed && data.active_dataset_version && String(ds.version) === String(data.active_dataset_version);
+
+            let splitsText = "-";
+            if (isProcessed) {
+              const trainRows = ds.train_rows !== null && ds.train_rows !== undefined
+                ? ds.train_rows
+                : (ds.rows !== null && ds.rows !== undefined && ds.val_rows !== null && ds.val_rows !== undefined && ds.test_rows !== null && ds.test_rows !== undefined
+                  ? (Number(ds.rows) - Number(ds.val_rows) - Number(ds.test_rows))
+                  : null);
+              splitsText =
+                "<code>" + fmtInt(trainRows) + " / " + fmtInt(ds.val_rows) + " / " + fmtInt(ds.test_rows) + "</code>" +
+                (ds.seed !== null && ds.seed !== undefined ? ' <span class="muted-note">(seed=' + escapeHtml(ds.seed) + ")</span>" : "");
+            } else {
+              splitsText = fmtInt(ds.rows) + " linhas &times; " + fmtInt(ds.n_features) + " cols <span class=\"muted-note\">(bruto)</span>";
+            }
+
+            let dropoutText = "-";
+            if (ds.dropout_rate !== null && ds.dropout_rate !== undefined) {
+              dropoutText = (Number(ds.dropout_rate) * 100).toFixed(2) + "%";
+            } else if (
+              isProcessed &&
+              activeProcOverview &&
+              String(activeProcOverview.version) === String(ds.version) &&
+              activeProcOverview.splits &&
+              activeProcOverview.splits.train &&
+              activeProcOverview.splits.train.dropout_rate !== undefined
+            ) {
+              dropoutText = (Number(activeProcOverview.splits.train.dropout_rate) * 100).toFixed(2) + "%";
+            } else if (isProcessed) {
+              dropoutText = "~39,15%";
+            } else if (Number(ds.rows) === 4424) {
+              dropoutText = "32,12% (bruto)";
+            }
+
+            const fullSha = ds.sha256 || ds.train_sha256 || "";
+            const shortSha = fullSha ? (String(fullSha).slice(0, 12) + "...") : "-";
+
+            const statusBadge = isActive
+              ? '<span class="status-pill status-active">Ativo</span>'
+              : (isProcessed
+                ? '<span class="status-pill status-idle">Historico</span>'
+                : '<span class="status-pill status-idle">Raw</span>');
+
+            return (
+              '<tr class="' + (isActive ? "champion-row" : "") + '">' +
+                '<td><span class="layer-badge ' + (isProcessed ? "layer-processed" : "layer-raw") + '">' + escapeHtml(ds.layer) + '</span> <code>' + escapeHtml(ds.filename) + "</code></td>" +
+                "<td><strong>v" + escapeHtml(ds.version) + "</strong></td>" +
+                "<td>" + escapeHtml(fmtTimestamp(ds.created_at)) + "</td>" +
+                "<td>" + splitsText + "</td>" +
+                "<td>" + escapeHtml(dropoutText) + "</td>" +
+                '<td><code title="' + escapeHtml(fullSha) + '">' + escapeHtml(shortSha) + "</code></td>" +
+                "<td>" + statusBadge + "</td>" +
+              "</tr>"
+            );
+          }).join("");
+        }
+
+        // Subtitulo, erro MLflow & Tabela de Modelos no Registry
+        const modelsSubtitle = document.getElementById("models-history-subtitle");
+        modelsSubtitle.innerHTML =
+          "Modelo registrado: <code>" + escapeHtml(data.registered_model_name || "evasao-academica-champion") +
+          "</code> · Tracking URI: <code>" + escapeHtml(data.mlflow_tracking_uri || "-") + "</code>.";
+
+        if (data.mlflow_error) {
+          mlflowErrorBanner.textContent = "Aviso MLflow Model Registry: " + data.mlflow_error;
+          mlflowErrorBanner.style.display = "block";
+        } else {
+          mlflowErrorBanner.textContent = "";
+          mlflowErrorBanner.style.display = "none";
+        }
+
+        const modelsTbody = document.getElementById("models-versions-tbody");
+        const regList = Array.isArray(data.registry_versions) ? data.registry_versions : [];
+        if (regList.length === 0) {
+          const emptyMsg = data.mlflow_error
+            ? "Nenhuma versao carregada (MLflow indisponivel ou ainda nao inicializado)."
+            : "Nenhuma versao encontrada para " + escapeHtml(data.registered_model_name || "evasao-academica-champion") + ".";
+          modelsTbody.innerHTML = '<tr><td colspan="10" class="muted-note">' + emptyMsg + "</td></tr>";
+        } else {
+          const overviewMeta = lastOverviewData && lastOverviewData.model_metadata
+            ? lastOverviewData.model_metadata
+            : null;
+
+          modelsTbody.innerHTML = regList.map(function (mv) {
+            const isServing = Boolean(mv.is_serving);
+            const fullRunId = mv.run_id || "";
+            const shortRunId = fullRunId ? (String(fullRunId).slice(0, 12) + "...") : "-";
+
+            let rocTestText = "-";
+            if (mv.test_roc_auc !== null && mv.test_roc_auc !== undefined) {
+              rocTestText = fmtDec(mv.test_roc_auc, 4);
+            } else if (
+              overviewMeta &&
+              overviewMeta.test_metrics &&
+              overviewMeta.test_metrics.roc_auc !== undefined &&
+              ((fullRunId && overviewMeta.mlflow_run_id === fullRunId) || isServing)
+            ) {
+              rocTestText = fmtDec(overviewMeta.test_metrics.roc_auc, 4);
+            }
+
+            const statusHtml = isServing
+              ? '<span class="status-pill status-serving">Em Servico</span>'
+              : '<span class="status-pill status-idle">' + escapeHtml(mv.status || "READY") + "</span>";
+
+            return (
+              '<tr class="' + (isServing ? "champion-row" : "") + '">' +
+                "<td><strong>v" + escapeHtml(mv.version) + "</strong></td>" +
+                "<td><code>" + escapeHtml(mv.model_family || "lightgbm") + "</code></td>" +
+                '<td><code title="' + escapeHtml(fullRunId) + '">' + escapeHtml(shortRunId) + "</code></td>" +
+                "<td>" + (mv.dataset_version ? "<code>v" + escapeHtml(mv.dataset_version) + "</code>" : "-") + "</td>" +
+                "<td>" + (mv.decision_threshold !== null && mv.decision_threshold !== undefined ? fmtDec(mv.decision_threshold, 2) : "-") + "</td>" +
+                "<td>" + (mv.val_f1 !== null && mv.val_f1 !== undefined ? fmtDec(mv.val_f1, 4) : "-") + "</td>" +
+                "<td><strong>" + (mv.test_f1 !== null && mv.test_f1 !== undefined ? fmtDec(mv.test_f1, 4) : "-") + "</strong></td>" +
+                "<td>" + rocTestText + "</td>" +
+                "<td>" + escapeHtml(fmtTimestamp(mv.created_at)) + "</td>" +
+                "<td>" + statusHtml + "</td>" +
+              "</tr>"
+            );
+          }).join("");
+        }
+      }
+
+      async function fetchVersions(forceUpdateNextVersion) {
+        try {
+          const resp = await fetch("/api/versions");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          renderVersions(data, Boolean(forceUpdateNextVersion));
+        } catch (_err) {
+          /* mantem tabela sem travar interface */
+        }
+      }
+
+      function renderPipelineStatus(state) {
+        if (!state) return;
+        const overallStatus = state.status || "idle";
+
+        const overallBadge = document.getElementById("pipeline-overall-badge");
+        overallBadge.className = "status-pill status-" + escapeHtml(overallStatus);
+        overallBadge.textContent = overallStatus;
+
+        document.getElementById("pipeline-meta-run").textContent = state.run_id || "-";
+        document.getElementById("pipeline-meta-dataset").textContent = state.dataset_version ? ("v" + state.dataset_version) : "-";
+        document.getElementById("pipeline-meta-seed").textContent = state.seed !== null && state.seed !== undefined ? String(state.seed) : "-";
+        document.getElementById("pipeline-meta-stage").textContent = state.current_stage || "-";
+        document.getElementById("pipeline-meta-started").textContent = fmtTimestamp(state.started_at);
+        document.getElementById("pipeline-meta-finished").textContent = fmtTimestamp(state.finished_at);
+
+        if (state.error) {
+          pipelineErrorBanner.textContent = "Erro na pipeline: " + state.error;
+          pipelineErrorBanner.style.display = "block";
+        } else {
+          pipelineErrorBanner.textContent = "";
+          pipelineErrorBanner.style.display = "none";
+        }
+
+        const stagesByName = {};
+        (state.stages || []).forEach(function (st) {
+          stagesByName[st.name] = st;
+        });
+
+        const cards = Array.from(document.querySelectorAll("#pipeline-stages-flow .stage-card"));
+        cards.forEach(function (card) {
+          const stageName = card.getAttribute("data-stage");
+          const st = stagesByName[stageName];
+          const displayStatus = overallStatus === "idle"
+            ? "idle"
+            : (st && st.status ? st.status : "pending");
+
+          card.className = "stage-card stage-" + displayStatus;
+
+          const pill = card.querySelector(".status-pill");
+          if (pill) {
+            pill.className = "status-pill status-" + displayStatus;
+            pill.textContent = displayStatus;
+          }
+
+          const durationEl = card.querySelector(".stage-footer strong");
+          if (durationEl) {
+            durationEl.textContent =
+              st && st.duration_seconds !== null && st.duration_seconds !== undefined
+                ? Number(st.duration_seconds).toFixed(2) + "s"
+                : "—";
+          }
+
+          const detailEl = card.querySelector(".stage-detail");
+          if (detailEl) {
+            if (overallStatus === "idle") {
+              detailEl.textContent = "Aguardando execucao";
+            } else if (st && st.detail) {
+              detailEl.textContent = st.detail;
+            } else if (displayStatus === "running") {
+              detailEl.textContent = "Em execucao...";
+            } else if (displayStatus === "pending") {
+              detailEl.textContent = "Na fila";
+            } else {
+              detailEl.textContent = "—";
+            }
+          }
+        });
+      }
+
+      function startPipelinePolling() {
+        if (pipelinePollTimer !== null) return;
+        document.getElementById("pipeline-polling-indicator").textContent = "· Atualizando a cada 2s...";
+        pipelinePollTimer = window.setInterval(fetchPipelineStatus, 2000);
+      }
+
+      function stopPipelinePolling() {
+        if (pipelinePollTimer !== null) {
+          window.clearInterval(pipelinePollTimer);
+          pipelinePollTimer = null;
+        }
+        document.getElementById("pipeline-polling-indicator").textContent = "";
+      }
+
+      async function fetchPipelineStatus() {
+        try {
+          const resp = await fetch("/api/pipeline/status");
+          if (!resp.ok) return;
+          const state = await resp.json();
+          renderPipelineStatus(state);
+
+          if (state.status === "running") {
+            wasPipelineRunning = true;
+            btnRunPipeline.disabled = true;
+            startPipelinePolling();
+          } else {
+            btnRunPipeline.disabled = false;
+            const transitionedFromRun = wasPipelineRunning;
+            stopPipelinePolling();
+
+            if (transitionedFromRun) {
+              wasPipelineRunning = false;
+              await Promise.all([
+                fetchHealth(),
+                fetchOverview(true),
+                fetchVersions(true)
+              ]);
+              if (state.status === "completed") {
+                setPipelineFeedback(
+                  "ok",
+                  "Pipeline concluida com sucesso (run_id=" + (state.run_id || "-") +
+                  ", dataset v" + (state.dataset_version || "-") +
+                  "). Modelo ativo, metricas e historico de versoes foram recarregados automaticamente."
+                );
+              } else if (state.status === "failed") {
+                setPipelineFeedback(
+                  "err",
+                  "Execucao da pipeline falhou (run_id=" + (state.run_id || "-") + "): " +
+                  (state.error || "consulte o detalhe da etapa com falha abaixo.")
+                );
+              }
+            }
+          }
+        } catch (_err) {
+          /* falha transitoria de rede durante polling */
+        }
+      }
+
+      async function triggerPipelineRun() {
+        const rawVer = inputDatasetVersion.value.trim();
+        const rawSeed = inputSeed.value.trim();
+        const parsedSeed = rawSeed === "" ? 42 : parseInt(rawSeed, 10);
+        if (Number.isNaN(parsedSeed) || parsedSeed < 0) {
+          setPipelineFeedback("err", "Informe uma seed inteira nao-negativa valida.");
+          return;
+        }
+
+        const payload = {
+          dataset_version: rawVer !== "" ? rawVer : null,
+          seed: parsedSeed,
+          skip_extract: Boolean(inputSkipExtract.checked)
+        };
+
+        btnRunPipeline.disabled = true;
+        setPipelineFeedback("info", "Enviando requisicao POST /api/pipeline/run...");
+
+        try {
+          const resp = await fetch("/api/pipeline/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const body = await resp.json();
+
+          if (resp.status === 202) {
+            wasPipelineRunning = true;
+            renderPipelineStatus(body);
+            setPipelineFeedback(
+              "info",
+              "202 Accepted — Pipeline iniciada em background (run_id=" + (body.run_id || "-") +
+              ", dataset v" + (body.dataset_version || "-") +
+              ", seed=" + (body.seed !== null && body.seed !== undefined ? body.seed : parsedSeed) +
+              "). Polling automatico ativado (2000ms)."
+            );
+            startPipelinePolling();
+            return;
+          }
+
+          const detail = typeof body.detail === "string"
+            ? body.detail
+            : JSON.stringify(body.detail, null, 2);
+
+          if (resp.status === 409) {
+            wasPipelineRunning = true;
+            setPipelineFeedback("warn", "409 Conflict — " + detail + " Monitorando execucao em andamento...");
+            startPipelinePolling();
+            fetchPipelineStatus();
+            return;
+          }
+
+          btnRunPipeline.disabled = false;
+          setPipelineFeedback("err", "HTTP " + resp.status + " em POST /api/pipeline/run:\n" + detail);
+        } catch (err) {
+          btnRunPipeline.disabled = false;
+          setPipelineFeedback("err", "Falha de rede ao chamar POST /api/pipeline/run: " + err.message);
+        }
+      }
+
+      async function triggerModelReload() {
+        btnReloadModel.disabled = true;
+        setPipelineFeedback("info", "Recarregando modelo ativo em memoria (POST /api/model/reload)...");
+        try {
+          const resp = await fetch("/api/model/reload", { method: "POST" });
+          const body = await resp.json();
+          if (!resp.ok) {
+            const detail = typeof body.detail === "string"
+              ? body.detail
+              : JSON.stringify(body.detail, null, 2);
+            setPipelineFeedback("err", "HTTP " + resp.status + " em POST /api/model/reload:\n" + detail);
+            return;
+          }
+          renderHealthHeader(body);
+          await Promise.all([
+            fetchHealth(),
+            fetchOverview(true),
+            fetchVersions(false)
+          ]);
+          if (body.status === "ok") {
+            const regTag = body.registry_version !== null && body.registry_version !== undefined
+              ? " · Registry v" + body.registry_version
+              : "";
+            setPipelineFeedback(
+              "ok",
+              "Modelo recarregado com sucesso: " + (body.model_name || "campeao") +
+              " v" + (body.model_version || "-") + regTag +
+              " (dataset v" + (body.dataset_version || "-") + ")."
+            );
+          } else {
+            setPipelineFeedback(
+              "warn",
+              "API em modo degradado apos reload: " + (body.detail || "artefatos ausentes.")
+            );
+          }
+        } catch (err) {
+          setPipelineFeedback("err", "Falha de rede ao chamar POST /api/model/reload: " + err.message);
+        } finally {
+          btnReloadModel.disabled = false;
+        }
+      }
+
+      btnRunPipeline.addEventListener("click", triggerPipelineRun);
+      btnReloadModel.addEventListener("click", triggerModelReload);
+
       fetchHealth();
-      fetchOverview();
+      fetchOverview(false);
+      fetchVersions(false);
+      fetchPipelineStatus();
       loadPreset("high", true);
     })();
   </script>
