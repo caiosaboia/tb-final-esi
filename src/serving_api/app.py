@@ -486,12 +486,14 @@ def create_app(
                         state_path=state_path,
                         raiz=RAIZ,
                         initial_state=initial_state,
+                        before_complete=service.reload,
                     )
                 except Exception:
                     # O estado 'failed' ja foi persistido em pipeline_state.json pelo runner.
-                    pass
-                finally:
-                    service.reload()
+                    try:
+                        service.reload()
+                    except Exception:
+                        pass
 
             worker = threading.Thread(
                 target=_execute_in_background,

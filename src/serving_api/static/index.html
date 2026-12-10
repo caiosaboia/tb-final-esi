@@ -1288,6 +1288,146 @@
       color: #334155;
       border: 1px solid #cbd5e1;
     }
+
+    /* Fluxogramas SVG Inline & Diff Banner */
+    .flowcharts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .flowchart-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      padding: 14px 16px;
+    }
+
+    .flowchart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .flowchart-header h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .flowchart-caption {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .svg-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .svg-scroll-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 820px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    }
+
+    .pipeline-svg-wrap {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+    }
+
+    .pipeline-svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+      border: 1px solid transparent;
+    }
+
+    @keyframes svgPulseStroke {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.45; }
+    }
+
+    #svg-pipeline-flow .flow-node .flow-node-box {
+      transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    #svg-pipeline-flow .flow-node.flow-status-running .flow-node-box {
+      animation: svgPulseStroke 1.4s ease-in-out infinite;
+    }
+
+    .diff-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--ok-border);
+      border-left: 5px solid #16a34a;
+      background: linear-gradient(90deg, #f0fdf4 0%, #f8fafc 100%);
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .diff-banner-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--ok-text);
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+    }
+
+    .diff-banner-summary {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.81rem;
+      color: var(--text);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
   </style>
 </head>
 <body>
@@ -1421,6 +1561,282 @@
               <p>API Pydantic v2 estrita (<code>extra="forbid"</code>), modo degradado seguro (<code>503</code>), Swagger e painel web.</p>
               <div class="arch-contract">
                 <strong>Endpoints:</strong> <code>/health</code>, <code>/predict</code>, <code>/predict/batch</code>, <code>/docs</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Fluxogramas de Arquitetura &amp; Topologia Docker (SVG Offline)</h2>
+          <p class="subtitle">
+            Diagramas vetoriais autocontidos reproduzindo fielmente <code>docs/system-design.md</code> (3 Modulos / 4 Vertentes)
+            e a topologia multi-container de <code>docker-compose.yml</code>.
+          </p>
+
+          <div class="flowcharts-stack">
+            <div class="flowchart-panel">
+              <div class="flowchart-header">
+                <h3>1. Arquitetura Geral em 3 Modulos &amp; 4 Vertentes (<code>docs/system-design.md</code>)</h3>
+                <span class="flowchart-caption">Contratos formais entre DVC (Dados), MLflow (Modelagem) e FastAPI (Serving)</span>
+              </div>
+              <div class="svg-scroll-wrap">
+                <svg id="svg-arch-flow" viewBox="0 0 1180 326" role="img" aria-label="Fluxograma da Arquitetura Geral em 3 Modulos e 4 Vertentes">
+                  <defs>
+                    <marker id="arch-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1d4ed8"></path>
+                    </marker>
+                    <marker id="arch-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"></path>
+                    </marker>
+                  </defs>
+
+                  <!-- Modulo 1: Pipeline de Dados (DVC) -->
+                  <rect x="184" y="14" width="444" height="236" rx="12" fill="#eff6ff" fill-opacity="0.65" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6 3"></rect>
+                  <text x="200" y="36" fill="#1e40af" font-size="11.5" font-weight="800">Modulo 1: Pipeline de Dados (DVC)</text>
+
+                  <!-- Modulo 2: Pipeline de Modelos (MLflow) -->
+                  <rect x="666" y="14" width="234" height="236" rx="12" fill="#eef2ff" fill-opacity="0.7" stroke="#a5b4fc" stroke-width="1.5" stroke-dasharray="6 3"></rect>
+                  <text x="680" y="36" fill="#3730a3" font-size="11.5" font-weight="800">Modulo 2: Modelos (MLflow)</text>
+
+                  <!-- Modulo 3: Modulo de Servico (FastAPI) -->
+                  <rect x="938" y="14" width="228" height="236" rx="12" fill="#ecfdf5" fill-opacity="0.75" stroke="#86efac" stroke-width="1.5" stroke-dasharray="6 3"></rect>
+                  <text x="952" y="36" fill="#166534" font-size="11.5" font-weight="800">Modulo 3: Servico (FastAPI)</text>
+
+                  <!-- Fonte UCI 697 -->
+                  <g>
+                    <rect x="14" y="54" width="146" height="106" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.8"></rect>
+                    <rect x="26" y="64" width="122" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                    <text x="87" y="77" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">BASE PUBLICA</text>
+                    <text x="87" y="102" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">UCI 697 (4.424 x 37)</text>
+                    <text x="87" y="121" text-anchor="middle" fill="#475569" font-size="10.5">Predict Students&apos;</text>
+                    <text x="87" y="136" text-anchor="middle" fill="#475569" font-size="10.5">Dropout &amp; Success</text>
+                  </g>
+
+                  <!-- Vertente 1 -->
+                  <g>
+                    <rect x="198" y="54" width="186" height="106" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"></rect>
+                    <rect x="210" y="64" width="94" height="18" rx="9" fill="#dbeafe"></rect>
+                    <text x="257" y="77" text-anchor="middle" fill="#1e40af" font-size="9.5" font-weight="700">VERTENTE 1</text>
+                    <text x="291" y="102" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800">V1: Extracao &amp; DVC Raw</text>
+                    <text x="291" y="121" text-anchor="middle" fill="#475569" font-size="10.5">scripts/extract.py</text>
+                    <text x="291" y="137" text-anchor="middle" fill="#475569" font-size="10.5">Coleta bruta + SHA-256</text>
+                  </g>
+
+                  <!-- Vertente 2 -->
+                  <g>
+                    <rect x="428" y="54" width="186" height="106" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"></rect>
+                    <rect x="440" y="64" width="94" height="18" rx="9" fill="#dbeafe"></rect>
+                    <text x="487" y="77" text-anchor="middle" fill="#1e40af" font-size="9.5" font-weight="700">VERTENTE 2</text>
+                    <text x="521" y="102" text-anchor="middle" fill="#0f172a" font-size="11.8" font-weight="800">V2: Limpeza, Splits &amp; EDA</text>
+                    <text x="521" y="121" text-anchor="middle" fill="#475569" font-size="10.5">3.630 x 30 (sem 2º sem.)</text>
+                    <text x="521" y="137" text-anchor="middle" fill="#475569" font-size="10.5">Splits 70/15/15 estratificados</text>
+                  </g>
+
+                  <!-- Vertente 3 -->
+                  <g>
+                    <rect x="680" y="54" width="206" height="106" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"></rect>
+                    <rect x="692" y="64" width="94" height="18" rx="9" fill="#e0e7ff"></rect>
+                    <text x="739" y="77" text-anchor="middle" fill="#3730a3" font-size="9.5" font-weight="700">VERTENTE 3</text>
+                    <text x="783" y="100" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800">V3: MLflow, Campeao</text>
+                    <text x="783" y="116" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800">LightGBM &amp; SHAP</text>
+                    <text x="783" y="136" text-anchor="middle" fill="#475569" font-size="10.3">4 familias · limiar 0.55 · Registry</text>
+                  </g>
+
+                  <!-- Vertente 4 -->
+                  <g>
+                    <rect x="952" y="54" width="200" height="106" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"></rect>
+                    <rect x="964" y="64" width="94" height="18" rx="9" fill="#dcfce7"></rect>
+                    <text x="1011" y="77" text-anchor="middle" fill="#166534" font-size="9.5" font-weight="700">VERTENTE 4</text>
+                    <text x="1052" y="100" text-anchor="middle" fill="#0f172a" font-size="11.6" font-weight="800">V4: FastAPI +</text>
+                    <text x="1052" y="116" text-anchor="middle" fill="#0f172a" font-size="11.6" font-weight="800">Dashboard 5 Abas</text>
+                    <text x="1052" y="136" text-anchor="middle" fill="#475569" font-size="10.3">/health · /predict · /api/versions</text>
+                  </g>
+
+                  <!-- Setas principais entre nos -->
+                  <line x1="160" y1="107" x2="195" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arch-arrow-primary)"></line>
+                  <line x1="384" y1="107" x2="425" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arch-arrow-primary)"></line>
+                  <line x1="614" y1="107" x2="677" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arch-arrow-primary)"></line>
+                  <line x1="886" y1="107" x2="949" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arch-arrow-primary)"></line>
+
+                  <!-- Conectores verticais dos Contratos 1, 2 e 3 -->
+                  <circle cx="405" cy="107" r="3.5" fill="#1d4ed8"></circle>
+                  <line x1="405" y1="110" x2="405" y2="180" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3"></line>
+
+                  <circle cx="646" cy="107" r="3.5" fill="#1d4ed8"></circle>
+                  <line x1="646" y1="110" x2="646" y2="180" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3"></line>
+
+                  <circle cx="918" cy="107" r="3.5" fill="#1d4ed8"></circle>
+                  <line x1="918" y1="110" x2="918" y2="180" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3"></line>
+
+                  <!-- Contrato 1 -->
+                  <g>
+                    <rect x="292" y="180" width="224" height="54" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"></rect>
+                    <text x="404" y="201" text-anchor="middle" fill="#1e40af" font-size="10.8" font-weight="800">Contrato 1: data.csv.dvc + racional</text>
+                    <text x="404" y="220" text-anchor="middle" fill="#475569" font-size="10">raw_v1.0.0.json + racional-recorte.md</text>
+                  </g>
+
+                  <!-- Contrato 2 -->
+                  <g>
+                    <rect x="530" y="180" width="234" height="54" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"></rect>
+                    <text x="647" y="201" text-anchor="middle" fill="#1e40af" font-size="10.5" font-weight="800">Contrato 2: Parquets + feature_schema.json</text>
+                    <text x="647" y="220" text-anchor="middle" fill="#475569" font-size="10">train/val/test.parquet + processed_v*.json</text>
+                  </g>
+
+                  <!-- Contrato 3 -->
+                  <g>
+                    <rect x="806" y="180" width="224" height="54" rx="8" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5"></rect>
+                    <text x="918" y="201" text-anchor="middle" fill="#3730a3" font-size="10.6" font-weight="800">Contrato 3: model.joblib + metadata</text>
+                    <text x="918" y="220" text-anchor="middle" fill="#475569" font-size="10">model_metadata.json + shap_summary.png</text>
+                  </g>
+
+                  <!-- Ligacao direta V2 (Contrato 2) -> V4 (feature_schema.json) fiel ao system-design.md -->
+                  <path d="M 647 234 L 647 288 L 1052 288 L 1052 163" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arch-arrow-muted)"></path>
+                  <rect x="708" y="272" width="286" height="30" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+                  <text x="851" y="291" text-anchor="middle" fill="#334155" font-size="10.2" font-weight="700">contracts/feature_schema.json (Pydantic 30 features)</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="flowchart-panel">
+              <div class="flowchart-header">
+                <h3>2. Topologia Multi-Container Docker Compose (<code>docker-compose.yml</code>)</h3>
+                <span class="flowchart-caption">Single SQLite Writer no MLflow (:5000), Serving FastAPI (:8080), Runner sob demanda e 6 volumes</span>
+              </div>
+              <div class="svg-scroll-wrap">
+                <svg id="svg-docker-flow" viewBox="0 0 1180 356" role="img" aria-label="Fluxograma da Topologia Docker Compose com 3 servicos e volumes compartilhados">
+                  <defs>
+                    <marker id="docker-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1d4ed8"></path>
+                    </marker>
+                    <marker id="docker-arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#16a34a"></path>
+                    </marker>
+                    <marker id="docker-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"></path>
+                    </marker>
+                    <marker id="docker-arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"></path>
+                    </marker>
+                  </defs>
+
+                  <!-- Coluna 1: Host / Portas Expostas -->
+                  <rect x="14" y="14" width="176" height="328" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"></rect>
+                  <text x="102" y="36" text-anchor="middle" fill="#334155" font-size="11.2" font-weight="800">Host Local (Portas &amp; CLI)</text>
+
+                  <g>
+                    <rect x="26" y="54" width="152" height="72" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"></rect>
+                    <text x="102" y="77" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="800">Porta Host :5000</text>
+                    <text x="102" y="95" text-anchor="middle" fill="#475569" font-size="10">MLflow Tracking UI</text>
+                    <text x="102" y="111" text-anchor="middle" fill="#475569" font-size="10">5000 -&gt; 5000</text>
+                  </g>
+
+                  <g>
+                    <rect x="26" y="156" width="152" height="72" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.5"></rect>
+                    <text x="102" y="179" text-anchor="middle" fill="#166534" font-size="11" font-weight="800">Porta Host :8080</text>
+                    <text x="102" y="197" text-anchor="middle" fill="#475569" font-size="10">Browser / Swagger UI</text>
+                    <text x="102" y="213" text-anchor="middle" fill="#475569" font-size="10">${API_PORT:-8080}:8000</text>
+                  </g>
+
+                  <g>
+                    <rect x="26" y="256" width="152" height="70" rx="9" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="5 3"></rect>
+                    <text x="102" y="278" text-anchor="middle" fill="#92400e" font-size="11" font-weight="800">Docker CLI (Host)</text>
+                    <text x="102" y="296" text-anchor="middle" fill="#475569" font-size="10">--profile pipeline</text>
+                    <text x="102" y="311" text-anchor="middle" fill="#475569" font-size="10">run --rm pipeline</text>
+                  </g>
+
+                  <!-- Coluna 2: Rede Docker Compose (3 Servicos) -->
+                  <rect x="218" y="14" width="466" height="328" rx="12" fill="#eff6ff" fill-opacity="0.45" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6 3"></rect>
+                  <text x="236" y="36" fill="#1e40af" font-size="11.5" font-weight="800">Rede Interna Compose — 3 Servicos</text>
+
+                  <!-- Servico 1: mlflow :5000 -->
+                  <g>
+                    <rect x="242" y="50" width="420" height="80" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.9"></rect>
+                    <rect x="256" y="61" width="110" height="19" rx="9" fill="#dbeafe"></rect>
+                    <text x="311" y="74" text-anchor="middle" fill="#1e40af" font-size="10" font-weight="800">mlflow :5000</text>
+                    <text x="378" y="75" fill="#0f172a" font-size="11.5" font-weight="800">Single SQLite Writer + --serve-artifacts</text>
+                    <text x="256" y="97" fill="#475569" font-size="10.2">Backend: /app/mlflow_store/mlflow.db · --allowed-hosts mlflow:5000,localhost:5000</text>
+                    <text x="256" y="114" fill="#166534" font-size="10" font-weight="700">HEALTHCHECK ativo -&gt; libera depends_on (service_healthy)</text>
+                  </g>
+
+                  <!-- Servico 2: api :8080 -->
+                  <g>
+                    <rect x="242" y="152" width="420" height="80" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.9"></rect>
+                    <rect x="256" y="163" width="110" height="19" rx="9" fill="#dcfce7"></rect>
+                    <text x="311" y="176" text-anchor="middle" fill="#166534" font-size="10" font-weight="800">api :8080</text>
+                    <text x="378" y="177" fill="#0f172a" font-size="11.5" font-weight="800">FastAPI + Dashboard 5 Abas (porta interna :8000)</text>
+                    <text x="256" y="199" fill="#475569" font-size="10.2">Endpoints: /health, /predict, /api/versions, /api/pipeline/run + hot reload</text>
+                    <text x="256" y="216" fill="#1e40af" font-size="10" font-weight="700">MLFLOW_TRACKING_URI -&gt; mlflow:5000 (depends_on: service_healthy)</text>
+                  </g>
+
+                  <!-- Servico 3: pipeline (profile sob demanda) -->
+                  <g>
+                    <rect x="242" y="254" width="420" height="74" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.9" stroke-dasharray="6 3"></rect>
+                    <rect x="256" y="265" width="136" height="19" rx="9" fill="#fef3c7"></rect>
+                    <text x="324" y="278" text-anchor="middle" fill="#92400e" font-size="10" font-weight="800">pipeline (sob demanda)</text>
+                    <text x="404" y="279" fill="#0f172a" font-size="11.3" font-weight="800">Profile &quot;pipeline&quot; · image: tb-final-esi-api</text>
+                    <text x="256" y="300" fill="#475569" font-size="10.2">Executa python -m src.pipeline.runner (5 etapas) · Tracking em mlflow:5000</text>
+                    <text x="256" y="316" fill="#92400e" font-size="10" font-weight="700">depends_on: mlflow (service_healthy)</text>
+                  </g>
+
+                  <!-- Setas Host -> Servicos -->
+                  <line x1="178" y1="90" x2="239" y2="90" stroke="#1d4ed8" stroke-width="2" marker-end="url(#docker-arrow-blue)"></line>
+                  <line x1="178" y1="192" x2="239" y2="192" stroke="#16a34a" stroke-width="2" marker-end="url(#docker-arrow-green)"></line>
+                  <line x1="178" y1="291" x2="239" y2="291" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#docker-arrow-amber)"></line>
+
+                  <!-- Setas internas api/pipeline -> mlflow:5000 -->
+                  <line x1="452" y1="152" x2="452" y2="133" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#docker-arrow-blue)"></line>
+                  <path d="M 242 274 L 228 274 L 228 108 L 239 108" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#docker-arrow-amber)"></path>
+
+                  <!-- Coluna 3: Volumes Compartilhados no Host -->
+                  <rect x="724" y="14" width="442" height="328" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"></rect>
+                  <text x="945" y="36" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800">Volumes Bind-Mount Compartilhados (Host &lt;-&gt; /app)</text>
+
+                  <!-- 6 Volumes -->
+                  <g>
+                    <rect x="744" y="48" width="402" height="40" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"></rect>
+                    <text x="758" y="66" fill="#1e40af" font-size="10.8" font-weight="800">./mlflow_store -&gt; /app/mlflow_store</text>
+                    <text x="758" y="81" fill="#475569" font-size="9.6">Diretorio SQLite do MLflow (mlflow.db sem bind de arquivo solto)</text>
+                  </g>
+
+                  <g>
+                    <rect x="744" y="96" width="402" height="40" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"></rect>
+                    <text x="758" y="114" fill="#1e40af" font-size="10.8" font-weight="800">./mlruns -&gt; /app/mlruns</text>
+                    <text x="758" y="129" fill="#475569" font-size="9.6">Artefatos do Tracking &amp; Model Registry (mlflow, api, pipeline)</text>
+                  </g>
+
+                  <g>
+                    <rect x="744" y="144" width="402" height="40" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.4"></rect>
+                    <text x="758" y="162" fill="#166534" font-size="10.8" font-weight="800">./data -&gt; /app/data</text>
+                    <text x="758" y="177" fill="#475569" font-size="9.6">Camadas raw, processed (Parquets) e data/manifests/ (api, pipeline)</text>
+                  </g>
+
+                  <g>
+                    <rect x="744" y="192" width="402" height="40" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.4"></rect>
+                    <text x="758" y="210" fill="#166534" font-size="10.8" font-weight="800">./artifacts -&gt; /app/artifacts</text>
+                    <text x="758" y="225" fill="#475569" font-size="9.6">model.joblib, model_metadata.json, shap_summary.png, pipeline_state.json</text>
+                  </g>
+
+                  <g>
+                    <rect x="744" y="240" width="402" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"></rect>
+                    <text x="758" y="258" fill="#0f172a" font-size="10.8" font-weight="800">./contracts -&gt; /app/contracts</text>
+                    <text x="758" y="273" fill="#475569" font-size="9.6">Contrato imutavel feature_schema.json (30 features, api &amp; pipeline)</text>
+                  </g>
+
+                  <g>
+                    <rect x="744" y="288" width="402" height="40" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"></rect>
+                    <text x="758" y="306" fill="#92400e" font-size="10.8" font-weight="800">./src -&gt; /app/src</text>
+                    <text x="758" y="321" fill="#475569" font-size="9.6">Codigo-fonte &amp; Dashboard UI sincronizados sem rebuild (api &amp; pipeline)</text>
+                  </g>
+
+                  <!-- Conectores Servicos <-> Volumes -->
+                  <line x1="662" y1="68" x2="741" y2="68" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#docker-arrow-blue)"></line>
+                  <line x1="662" y1="114" x2="741" y2="114" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#docker-arrow-blue)"></line>
+                  <line x1="662" y1="176" x2="741" y2="164" stroke="#16a34a" stroke-width="1.7" marker-end="url(#docker-arrow-green)"></line>
+                  <line x1="662" y1="196" x2="741" y2="212" stroke="#16a34a" stroke-width="1.7" marker-end="url(#docker-arrow-green)"></line>
+                  <line x1="662" y1="214" x2="741" y2="304" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#docker-arrow-slate)"></line>
+                  <line x1="662" y1="286" x2="741" y2="260" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#docker-arrow-amber)"></line>
+                  <line x1="662" y1="308" x2="741" y2="308" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#docker-arrow-amber)"></line>
+                </svg>
               </div>
             </div>
           </div>
@@ -1868,12 +2284,13 @@
           </div>
 
           <div id="pipeline-action-feedback" class="feedback-banner" role="status" aria-live="polite"></div>
+          <div id="pipeline-diff-banner" class="diff-banner" role="status" aria-live="polite" style="display:none;"></div>
         </div>
 
         <div class="card">
-          <h2>Fluxo Visual Explicito das 5 Etapas (<code>extract</code> &rarr; <code>interpretability</code>)</h2>
+          <h2>Fluxo Visual Explicito das 5 Etapas + Hot Reload (<code>extract</code> &rarr; <code>reload</code>)</h2>
           <p class="subtitle">
-            Monitoramento ao vivo via <code>GET /api/pipeline/status</code> (polling automatico a cada <code>2000ms</code> enquanto <code>running</code>).
+            Monitoramento ao vivo via <code>GET /api/pipeline/status</code> (polling automatico a cada <code>2000ms</code> com <code>cache: "no-store"</code>).
           </p>
 
           <div class="pipeline-summary-strip">
@@ -1893,6 +2310,98 @@
           </div>
 
           <div id="pipeline-error-banner" class="feedback-banner err" role="alert" style="margin-top:0; margin-bottom:14px;"></div>
+
+          <div class="pipeline-svg-wrap">
+            <div class="pipeline-svg-legend">
+              <strong> Grafo Dinamico da Pipeline MLOps (6 Nos em Tempo Real)</strong>
+              <div class="legend-pills">
+                <span><span class="legend-dot" style="background:#f8fafc;border-color:#cbd5e1;"></span>idle / pending</span>
+                <span><span class="legend-dot" style="background:#dbeafe;border-color:#1d4ed8;"></span>running</span>
+                <span><span class="legend-dot" style="background:#dcfce7;border-color:#16a34a;"></span>completed</span>
+                <span><span class="legend-dot" style="background:#fef3c7;border-color:#d97706;"></span>skipped</span>
+                <span><span class="legend-dot" style="background:#fee2e2;border-color:#dc2626;"></span>failed</span>
+              </div>
+            </div>
+            <div class="svg-scroll-wrap">
+              <svg id="svg-pipeline-flow" viewBox="0 0 1180 132" role="img" aria-label="Fluxograma dinamico das 5 etapas da pipeline MLOps mais reload em memoria">
+                <defs>
+                  <marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"></path>
+                  </marker>
+                </defs>
+
+                <!-- 1. extract -->
+                <g id="flow-node-extract" class="flow-node flow-status-idle" data-flow-stage="extract" data-status="idle">
+                  <rect class="flow-node-box" x="14" y="14" width="168" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="98" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">ETAPA 1 · DVC RAW</text>
+                  <text x="98" y="57" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">extract</text>
+                  <text x="98" y="75" text-anchor="middle" fill="#475569" font-size="9.8">UCI 697 + SHA-256</text>
+                  <rect class="flow-node-pill" x="48" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-extract" class="flow-node-badge" x="98" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+
+                <line x1="182" y1="66" x2="209" y2="66" stroke="#64748b" stroke-width="1.8" marker-end="url(#pipe-arrow)"></line>
+
+                <!-- 2. preprocess -->
+                <g id="flow-node-preprocess" class="flow-node flow-status-idle" data-flow-stage="preprocess" data-status="idle">
+                  <rect class="flow-node-box" x="212" y="14" width="168" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="296" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">ETAPA 2 · PARQUETS</text>
+                  <text x="296" y="57" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">preprocess</text>
+                  <text x="296" y="75" text-anchor="middle" fill="#475569" font-size="9.8">Splits + SemVer</text>
+                  <rect class="flow-node-pill" x="246" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-preprocess" class="flow-node-badge" x="296" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+
+                <line x1="380" y1="66" x2="407" y2="66" stroke="#64748b" stroke-width="1.8" marker-end="url(#pipe-arrow)"></line>
+
+                <!-- 3. experiments -->
+                <g id="flow-node-experiments" class="flow-node flow-status-idle" data-flow-stage="experiments" data-status="idle">
+                  <rect class="flow-node-box" x="410" y="14" width="168" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="494" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">ETAPA 3 · MLFLOW</text>
+                  <text x="494" y="57" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">experiments</text>
+                  <text x="494" y="75" text-anchor="middle" fill="#475569" font-size="9.8">4 Familias Tracking</text>
+                  <rect class="flow-node-pill" x="444" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-experiments" class="flow-node-badge" x="494" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+
+                <line x1="578" y1="66" x2="605" y2="66" stroke="#64748b" stroke-width="1.8" marker-end="url(#pipe-arrow)"></line>
+
+                <!-- 4. train_champion -->
+                <g id="flow-node-train_champion" class="flow-node flow-status-idle" data-flow-stage="train_champion" data-status="idle">
+                  <rect class="flow-node-box" x="608" y="14" width="168" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="692" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">ETAPA 4 · REGISTRY</text>
+                  <text x="692" y="57" text-anchor="middle" fill="#0f172a" font-size="12.2" font-weight="800">train_champion</text>
+                  <text x="692" y="75" text-anchor="middle" fill="#475569" font-size="9.8">Tuning + model.joblib</text>
+                  <rect class="flow-node-pill" x="642" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-train_champion" class="flow-node-badge" x="692" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+
+                <line x1="776" y1="66" x2="803" y2="66" stroke="#64748b" stroke-width="1.8" marker-end="url(#pipe-arrow)"></line>
+
+                <!-- 5. interpretability -->
+                <g id="flow-node-interpretability" class="flow-node flow-status-idle" data-flow-stage="interpretability" data-status="idle">
+                  <rect class="flow-node-box" x="806" y="14" width="168" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="890" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">ETAPA 5 · SHAP</text>
+                  <text x="890" y="57" text-anchor="middle" fill="#0f172a" font-size="12.2" font-weight="800">interpretability</text>
+                  <text x="890" y="75" text-anchor="middle" fill="#475569" font-size="9.8">SHAP + Error Analysis</text>
+                  <rect class="flow-node-pill" x="840" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-interpretability" class="flow-node-badge" x="890" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+
+                <line x1="974" y1="66" x2="1001" y2="66" stroke="#64748b" stroke-width="1.8" marker-end="url(#pipe-arrow)"></line>
+
+                <!-- 6. reload -->
+                <g id="flow-node-reload" class="flow-node flow-status-idle" data-flow-stage="reload" data-status="idle">
+                  <rect class="flow-node-box" x="1004" y="14" width="162" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"></rect>
+                  <text x="1085" y="36" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">SYNC · MEMORIA</text>
+                  <text x="1085" y="57" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">reload</text>
+                  <text x="1085" y="75" text-anchor="middle" fill="#475569" font-size="9.8">ModelService.reload()</text>
+                  <rect class="flow-node-pill" x="1035" y="87" width="100" height="20" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"></rect>
+                  <text id="flow-status-reload" class="flow-node-badge" x="1085" y="101" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800">IDLE</text>
+                </g>
+              </svg>
+            </div>
+          </div>
 
           <div class="pipeline-stages-flow" id="pipeline-stages-flow">
             <div class="stage-card" data-stage="extract">
@@ -2201,7 +2710,13 @@
         }
       });
 
+      let lastHealthData = null;
+      let lastOverviewData = null;
+      let lastVersionsData = null;
+
       function renderHealthHeader(data) {
+        if (!data) return;
+        lastHealthData = data;
         const badge = document.getElementById("health-badge");
         const statusText = document.getElementById("health-status-text");
         badge.classList.remove("ok", "degraded");
@@ -2230,7 +2745,7 @@
 
       async function fetchHealth() {
         try {
-          const resp = await fetch("/health");
+          const resp = await fetch("/health", { cache: "no-store" });
           const data = await resp.json();
           renderHealthHeader(data);
         } catch (_err) {
@@ -2240,9 +2755,6 @@
           document.getElementById("health-status-text").textContent = "Falha ao consultar /health";
         }
       }
-
-      let lastOverviewData = null;
-      let lastVersionsData = null;
 
       function renderOverview(data, bustImageCache) {
         if (!data) return;
@@ -2419,7 +2931,7 @@
 
       async function fetchOverview(bustImageCache) {
         try {
-          const resp = await fetch("/api/overview");
+          const resp = await fetch("/api/overview", { cache: "no-store" });
           if (!resp.ok) return;
           const data = await resp.json();
           renderOverview(data, Boolean(bustImageCache));
@@ -2568,12 +3080,156 @@
       const btnReloadModel = document.getElementById("btn-reload-model");
       const linkMlflowUi = document.getElementById("link-mlflow-ui");
       const pipelineFeedback = document.getElementById("pipeline-action-feedback");
+      const pipelineDiffBanner = document.getElementById("pipeline-diff-banner");
       const pipelineErrorBanner = document.getElementById("pipeline-error-banner");
       const mlflowErrorBanner = document.getElementById("mlflow-error-banner");
 
       let datasetVersionTouched = false;
       let pipelinePollTimer = null;
       let wasPipelineRunning = false;
+      let prePipelineSnapshot = null;
+
+      const FLOW_NODE_STYLES = {
+        idle: { boxFill: "#f8fafc", boxStroke: "#cbd5e1", strokeWidth: "1.8", dash: "", pillFill: "#f1f5f9", pillStroke: "#cbd5e1", badgeFill: "#475569" },
+        pending: { boxFill: "#f8fafc", boxStroke: "#94a3b8", strokeWidth: "1.8", dash: "4 2", pillFill: "#e2e8f0", pillStroke: "#cbd5e1", badgeFill: "#334155" },
+        running: { boxFill: "#eff6ff", boxStroke: "#1d4ed8", strokeWidth: "2.4", dash: "", pillFill: "#dbeafe", pillStroke: "#93c5fd", badgeFill: "#1e40af" },
+        completed: { boxFill: "#f0fdf4", boxStroke: "#16a34a", strokeWidth: "2.1", dash: "", pillFill: "#dcfce7", pillStroke: "#86efac", badgeFill: "#166534" },
+        skipped: { boxFill: "#fffbeb", boxStroke: "#d97706", strokeWidth: "1.9", dash: "", pillFill: "#fef3c7", pillStroke: "#fcd34d", badgeFill: "#92400e" },
+        failed: { boxFill: "#fef2f2", boxStroke: "#dc2626", strokeWidth: "2.2", dash: "", pillFill: "#fee2e2", pillStroke: "#fca5a5", badgeFill: "#991b1b" }
+      };
+
+      function updateFlowNode(stageName, rawStatus) {
+        const status = FLOW_NODE_STYLES[rawStatus] ? rawStatus : "idle";
+        const cfg = FLOW_NODE_STYLES[status];
+        const node = document.getElementById("flow-node-" + stageName);
+        if (!node) return;
+        node.setAttribute("class", "flow-node flow-status-" + status);
+        node.setAttribute("data-status", status);
+
+        const box = node.querySelector(".flow-node-box");
+        if (box) {
+          box.setAttribute("fill", cfg.boxFill);
+          box.setAttribute("stroke", cfg.boxStroke);
+          box.setAttribute("stroke-width", cfg.strokeWidth);
+          if (cfg.dash) {
+            box.setAttribute("stroke-dasharray", cfg.dash);
+          } else {
+            box.removeAttribute("stroke-dasharray");
+          }
+        }
+
+        const pill = node.querySelector(".flow-node-pill");
+        if (pill) {
+          pill.setAttribute("fill", cfg.pillFill);
+          pill.setAttribute("stroke", cfg.pillStroke);
+        }
+
+        const badge = document.getElementById("flow-status-" + stageName) || node.querySelector(".flow-node-badge");
+        if (badge) {
+          badge.setAttribute("fill", cfg.badgeFill);
+          badge.textContent = status.toUpperCase();
+        }
+      }
+
+      function shortRunId(runId) {
+        if (!runId || runId === "-") return "-";
+        return String(runId).slice(0, 8);
+      }
+
+      function captureCurrentVersionSnapshot() {
+        const datasetVer =
+          (lastHealthData && lastHealthData.dataset_version) ||
+          (lastVersionsData && lastVersionsData.active_dataset_version) ||
+          (lastOverviewData && lastOverviewData.model_metadata && lastOverviewData.model_metadata.dataset_version) ||
+          "-";
+
+        let regVer = "-";
+        if (lastHealthData && lastHealthData.registry_version !== null && lastHealthData.registry_version !== undefined) {
+          regVer = "v" + String(lastHealthData.registry_version);
+        } else if (lastVersionsData && Array.isArray(lastVersionsData.registry_versions)) {
+          const servingMv = lastVersionsData.registry_versions.find(function (mv) { return Boolean(mv.is_serving); });
+          if (servingMv && servingMv.version !== null && servingMv.version !== undefined) {
+            regVer = "v" + String(servingMv.version);
+          }
+        }
+
+        const runId =
+          (lastHealthData && lastHealthData.mlflow_run_id) ||
+          (lastOverviewData && lastOverviewData.model_metadata && lastOverviewData.model_metadata.mlflow_run_id) ||
+          "-";
+
+        let testF1 = null;
+        if (
+          lastOverviewData &&
+          lastOverviewData.model_metadata &&
+          lastOverviewData.model_metadata.test_metrics &&
+          lastOverviewData.model_metadata.test_metrics.f1 !== undefined &&
+          lastOverviewData.model_metadata.test_metrics.f1 !== null
+        ) {
+          testF1 = Number(lastOverviewData.model_metadata.test_metrics.f1);
+        } else if (lastVersionsData && Array.isArray(lastVersionsData.registry_versions)) {
+          const servingEntry = lastVersionsData.registry_versions.find(function (mv) { return Boolean(mv.is_serving); });
+          if (servingEntry && servingEntry.test_f1 !== null && servingEntry.test_f1 !== undefined) {
+            testF1 = Number(servingEntry.test_f1);
+          }
+        }
+
+        return {
+          dataset_version: String(datasetVer),
+          registry_version: String(regVer),
+          mlflow_run_id: String(runId),
+          test_f1: testF1 !== null && !Number.isNaN(testF1) ? fmtDec(testF1, 4) : "-"
+        };
+      }
+
+      function hidePipelineDiffBanner() {
+        if (!pipelineDiffBanner) return;
+        pipelineDiffBanner.innerHTML = "";
+        pipelineDiffBanner.style.display = "none";
+      }
+
+      function renderPipelineDiffBanner(beforeSnap, afterSnap, nextSeedVal) {
+        if (!pipelineDiffBanner) return;
+        const before = beforeSnap || { dataset_version: "-", registry_version: "-", mlflow_run_id: "-", test_f1: "-" };
+        const after = afterSnap || captureCurrentVersionSnapshot();
+        const summaryLine =
+          "Dataset: " + escapeHtml(before.dataset_version) + " -> " + escapeHtml(after.dataset_version) +
+          " | Registry: " + escapeHtml(before.registry_version) + " -> " + escapeHtml(after.registry_version) +
+          " | Run: " + escapeHtml(shortRunId(before.mlflow_run_id)) + " -> " + escapeHtml(shortRunId(after.mlflow_run_id)) +
+          " | F1 (test): " + escapeHtml(before.test_f1) + " -> " + escapeHtml(after.test_f1);
+
+        pipelineDiffBanner.innerHTML =
+          '<div class="diff-banner-title">' +
+            '<span class="diff-chip">Antes -&gt; Depois</span>' +
+            '<span>Transicao sincronizada em memoria (proxima seed sugerida: <code>' + escapeHtml(nextSeedVal) + '</code>)</span>' +
+          '</div>' +
+          '<div class="diff-banner-summary">' + summaryLine + '</div>';
+        pipelineDiffBanner.style.display = "block";
+      }
+
+      function resolveSafeSeed(rawVal) {
+        const trimmed = String(rawVal === undefined || rawVal === null ? "" : rawVal).trim();
+        if (trimmed === "") return 42;
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed) || parsed < 0) return 42;
+        return Math.floor(parsed);
+      }
+
+      function incrementSeedInput() {
+        const trimmed = inputSeed.value.trim();
+        if (trimmed === "") {
+          inputSeed.value = "42";
+          return 42;
+        }
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          inputSeed.value = "42";
+          return 42;
+        }
+        const nextVal = Math.floor(parsed) + 1;
+        inputSeed.value = String(nextVal);
+        return nextVal;
+      }
 
       function buildFallbackMlflowUrl() {
         return window.location.protocol + "//" + window.location.hostname + ":5000";
@@ -2776,7 +3432,7 @@
 
       async function fetchVersions(forceUpdateNextVersion) {
         try {
-          const resp = await fetch("/api/versions");
+          const resp = await fetch("/api/versions", { cache: "no-store" });
           if (!resp.ok) return;
           const data = await resp.json();
           renderVersions(data, Boolean(forceUpdateNextVersion));
@@ -2812,6 +3468,33 @@
         (state.stages || []).forEach(function (st) {
           stagesByName[st.name] = st;
         });
+
+        const stageOrder = ["extract", "preprocess", "experiments", "train_champion", "interpretability"];
+        stageOrder.forEach(function (stageName) {
+          const st = stagesByName[stageName];
+          const nodeStatus = overallStatus === "idle"
+            ? "idle"
+            : (st && st.status ? st.status : "pending");
+          updateFlowNode(stageName, nodeStatus);
+        });
+
+        let reloadNodeStatus = "idle";
+        if (overallStatus === "idle") {
+          reloadNodeStatus = "idle";
+        } else if (overallStatus === "completed") {
+          reloadNodeStatus = "completed";
+        } else if (overallStatus === "failed") {
+          reloadNodeStatus = (state.error && String(state.error).indexOf("[reload]") !== -1)
+            ? "failed"
+            : "pending";
+        } else if (overallStatus === "running") {
+          const allFiveFinished = stageOrder.every(function (stageName) {
+            const st = stagesByName[stageName];
+            return st && (st.status === "completed" || st.status === "skipped");
+          });
+          reloadNodeStatus = allFiveFinished ? "running" : "pending";
+        }
+        updateFlowNode("reload", reloadNodeStatus);
 
         const cards = Array.from(document.querySelectorAll("#pipeline-stages-flow .stage-card"));
         cards.forEach(function (card) {
@@ -2870,12 +3553,15 @@
 
       async function fetchPipelineStatus() {
         try {
-          const resp = await fetch("/api/pipeline/status");
+          const resp = await fetch("/api/pipeline/status", { cache: "no-store" });
           if (!resp.ok) return;
           const state = await resp.json();
           renderPipelineStatus(state);
 
           if (state.status === "running") {
+            if (!prePipelineSnapshot) {
+              prePipelineSnapshot = captureCurrentVersionSnapshot();
+            }
             wasPipelineRunning = true;
             btnRunPipeline.disabled = true;
             startPipelinePolling();
@@ -2886,12 +3572,20 @@
 
             if (transitionedFromRun) {
               wasPipelineRunning = false;
+              const beforeSnap = prePipelineSnapshot || captureCurrentVersionSnapshot();
               await Promise.all([
                 fetchHealth(),
                 fetchOverview(true),
                 fetchVersions(true)
               ]);
               if (state.status === "completed") {
+                const afterSnap = captureCurrentVersionSnapshot();
+                if ((afterSnap.dataset_version === "-" || !afterSnap.dataset_version) && state.dataset_version) {
+                  afterSnap.dataset_version = String(state.dataset_version);
+                }
+                const nextSeedSuggested = incrementSeedInput();
+                renderPipelineDiffBanner(beforeSnap, afterSnap, nextSeedSuggested);
+                prePipelineSnapshot = null;
                 setPipelineFeedback(
                   "ok",
                   "Pipeline concluida com sucesso (run_id=" + (state.run_id || "-") +
@@ -2899,6 +3593,7 @@
                   "). Modelo ativo, metricas e historico de versoes foram recarregados automaticamente."
                 );
               } else if (state.status === "failed") {
+                prePipelineSnapshot = null;
                 setPipelineFeedback(
                   "err",
                   "Execucao da pipeline falhou (run_id=" + (state.run_id || "-") + "): " +
@@ -2914,12 +3609,11 @@
 
       async function triggerPipelineRun() {
         const rawVer = inputDatasetVersion.value.trim();
-        const rawSeed = inputSeed.value.trim();
-        const parsedSeed = rawSeed === "" ? 42 : parseInt(rawSeed, 10);
-        if (Number.isNaN(parsedSeed) || parsedSeed < 0) {
-          setPipelineFeedback("err", "Informe uma seed inteira nao-negativa valida.");
-          return;
-        }
+        const parsedSeed = resolveSafeSeed(inputSeed.value);
+        inputSeed.value = String(parsedSeed);
+
+        prePipelineSnapshot = captureCurrentVersionSnapshot();
+        hidePipelineDiffBanner();
 
         const payload = {
           dataset_version: rawVer !== "" ? rawVer : null,
@@ -2933,6 +3627,7 @@
         try {
           const resp = await fetch("/api/pipeline/run", {
             method: "POST",
+            cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
@@ -2974,11 +3669,13 @@
 
       async function triggerModelReload() {
         btnReloadModel.disabled = true;
+        updateFlowNode("reload", "running");
         setPipelineFeedback("info", "Recarregando modelo ativo em memoria (POST /api/model/reload)...");
         try {
-          const resp = await fetch("/api/model/reload", { method: "POST" });
+          const resp = await fetch("/api/model/reload", { method: "POST", cache: "no-store" });
           const body = await resp.json();
           if (!resp.ok) {
+            updateFlowNode("reload", "failed");
             const detail = typeof body.detail === "string"
               ? body.detail
               : JSON.stringify(body.detail, null, 2);
@@ -2992,6 +3689,7 @@
             fetchVersions(false)
           ]);
           if (body.status === "ok") {
+            updateFlowNode("reload", "completed");
             const regTag = body.registry_version !== null && body.registry_version !== undefined
               ? " · Registry v" + body.registry_version
               : "";
@@ -3002,12 +3700,14 @@
               " (dataset v" + (body.dataset_version || "-") + ")."
             );
           } else {
+            updateFlowNode("reload", "skipped");
             setPipelineFeedback(
               "warn",
               "API em modo degradado apos reload: " + (body.detail || "artefatos ausentes.")
             );
           }
         } catch (err) {
+          updateFlowNode("reload", "failed");
           setPipelineFeedback("err", "Falha de rede ao chamar POST /api/model/reload: " + err.message);
         } finally {
           btnReloadModel.disabled = false;

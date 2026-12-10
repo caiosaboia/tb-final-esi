@@ -7,6 +7,7 @@ Execucao:
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from datetime import datetime, timezone
 import json
 import os
@@ -195,6 +196,7 @@ def run_pipeline(
     state_path: Path = PIPELINE_STATE_PATH,
     raiz: Path = RAIZ,
     initial_state: dict[str, Any] | None = None,
+    before_complete: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
     """Executa as 5 etapas da pipeline via subprocessos e persiste o estado a cada transicao."""
     raiz = Path(raiz)
@@ -272,6 +274,16 @@ def run_pipeline(
         stage["duration_seconds"] = round(time.monotonic() - t0, 3)
         stage["detail"] = "OK"
         write_state_atomic(state, state_path)
+
+    if before_complete is not None:
+        try:
+            before_complete()
+        except Exception as exc:
+            state["status"] = "failed"
+            state["finished_at"] = _utc_now_iso()
+            state["error"] = f"[reload] {exc}"
+            write_state_atomic(state, state_path)
+            raise
 
     state["status"] = "completed"
     state["current_stage"] = None
