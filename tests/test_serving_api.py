@@ -116,16 +116,19 @@ def test_risk_level_boundaries():
 
 def test_model_service_loaded_predictions():
     """T2: ModelService carrega model.joblib + model_metadata.json e prediz unitario e lote."""
+    expected_metadata = json.loads(
+        (RAIZ / "artifacts" / "model_metadata.json").read_text(encoding="utf-8")
+    )
     service = ModelService()
     assert service.loaded is True
     health = service.get_health()
     assert isinstance(health, HealthResponse)
     assert health.status == "ok"
     assert health.model_loaded is True
-    assert health.model_version == "1.0.0"
-    assert health.decision_threshold == pytest.approx(0.55)
+    assert health.model_version == expected_metadata["model_version"]
+    assert health.decision_threshold == pytest.approx(expected_metadata["decision_threshold"])
     assert health.mlflow_run_id
-    assert health.dataset_version == "1.0.0"
+    assert health.dataset_version == expected_metadata["dataset_version"]
 
     dropout_dict, graduate_dict = _load_real_student_dicts()
     pred_high = service.predict_one(StudentFeatures(**dropout_dict))

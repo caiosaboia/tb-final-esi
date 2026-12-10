@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 import re
@@ -9,13 +10,20 @@ import threading
 from typing import Any
 
 from fastapi.testclient import TestClient
+import pytest
 import yaml
 
 from src.modeling.common import (
     proxima_versao_minor,
     resolver_manifesto_processed_mais_recente,
 )
-from src.pipeline.runner import PIPELINE_STAGES, write_state_atomic
+import src.pipeline.runner as runner_module
+from src.pipeline.runner import (
+    PIPELINE_STAGES,
+    read_pipeline_state,
+    run_pipeline,
+    write_state_atomic,
+)
 import src.serving_api.app as app_module
 from src.serving_api.app import create_app
 
@@ -67,7 +75,14 @@ def test_docker_files_and_compose_topology():
 
     # Portas expostas
     assert any("5000:5000" in str(p) for p in mlflow_svc.get("ports", []))
-    assert any("8000:8000" in str(p) for p in api_svc.get("ports", []))
+    assert any("${API_PORT:-8080}:8000" in str(p) for p in api_svc.get("ports", []))
+
+    # MLflow 3.x: --allowed-hosts configurado para comunicacao interna e localhost
+    mlflow_cmd = [str(part) for part in mlflow_svc.get("command", [])]
+    assert "--allowed-hosts" in mlflow_cmd
+
+    # Reuso de imagem no servico pipeline
+    assert pipeline_svc.get("image") == "tb-final-esi-api"
 
     # Healthcheck no mlflow e depends_on com service_healthy em api e pipeline
     assert "healthcheck" in mlflow_svc and mlflow_svc["healthcheck"].get("test")
@@ -91,6 +106,8 @@ def test_docker_files_and_compose_topology():
             )
     assert "./mlflow_store:/app/mlflow_store" in mlflow_svc.get("volumes", [])
     assert "./mlruns:/app/mlruns" in mlflow_svc.get("volumes", [])
+    assert "./src:/app/src" in api_svc.get("volumes", [])
+    assert "./src:/app/src" in pipeline_svc.get("volumes", [])
 
 
 def test_semver_manifest_resolution_and_bump(tmp_path):
@@ -198,17 +215,20 @@ def test_api_pipeline_run_202_409_and_422_validation(monkeypatch, tmp_path):
         state_path: Path = state_path,
         raiz: Path = RAIZ,
         initial_state: dict[str, Any] | None = None,
+        before_complete: Callable[[], Any] | None = None,
     ) -> dict[str, Any]:
         assert initial_state is not None
         started_event.set()
         assert release_event.wait(timeout=5.0), "Timeout aguardando liberacao do evento"
         state = dict(initial_state)
-        state["status"] = "completed"
-        state["current_stage"] = None
         state["stages"] = [
             {**stage, "status": "completed", "detail": "OK"}
             for stage in state["stages"]
         ]
+        if before_complete is not None:
+            before_complete()
+        state["status"] = "completed"
+        state["current_stage"] = None
         write_state_atomic(state, state_path)
         return state
 
@@ -281,5 +301,91 @@ def test_dashboard_tab_versions_present_and_no_http_literals():
     assert "/api/versions" in html
     assert "/api/pipeline/run" in html
     assert "/api/model/reload" in html
+    assert "http://" not in html
+    assert "https://" not in html
+
+
+def test_pipeline_reloads_model_before_marking_completed(monkeypatch, tmp_path):
+    """C1: run_pipeline executa before_complete antes de persistir status='completed' e trata falha."""
+    monkeypatch.setattr(runner_module, "_run_subprocess", lambda cmd, cwd: None)
+
+    fake_root = tmp_path / "repo"
+    (fake_root / "data" / "raw").mkdir(parents=True)
+    (fake_root / "data" / "raw" / "data.csv").write_text("col\n1\n", encoding="utf-8")
+
+    # 1) Caminho de sucesso: durante before_complete(), status persistido ainda e 'running'
+    state_ok_path = tmp_path / "state_ok.json"
+    observed_status_during_reload: list[str] = []
+
+    def ok_before_complete() -> None:
+        persisted = read_pipeline_state(state_ok_path)
+        observed_status_during_reload.append(persisted["status"])
+        assert persisted["status"] == "running"
+        assert all(
+            stage["status"] in ("completed", "skipped")
+            for stage in persisted["stages"]
+        )
+
+    final_ok = run_pipeline(
+        dataset_version="1.3.0",
+        seed=42,
+        skip_extract=True,
+        state_path=state_ok_path,
+        raiz=fake_root,
+        before_complete=ok_before_complete,
+    )
+    assert observed_status_during_reload == ["running"]
+    assert final_ok["status"] == "completed"
+    persisted_ok = read_pipeline_state(state_ok_path)
+    assert persisted_ok["status"] == "completed"
+    assert persisted_ok["current_stage"] is None
+    assert persisted_ok["finished_at"] is not None
+
+    # 2) Caminho de falha: se before_complete() falhar, status vai para 'failed' com '[reload]'
+    state_fail_path = tmp_path / "state_fail.json"
+
+    def failing_before_complete() -> None:
+        raise RuntimeError("falha ao recarregar modelo")
+
+    with pytest.raises(RuntimeError, match="falha ao recarregar modelo"):
+        run_pipeline(
+            dataset_version="1.4.0",
+            seed=43,
+            skip_extract=True,
+            state_path=state_fail_path,
+            raiz=fake_root,
+            before_complete=failing_before_complete,
+        )
+
+    persisted_fail = read_pipeline_state(state_fail_path)
+    assert persisted_fail["status"] == "failed"
+    assert persisted_fail["finished_at"] is not None
+    assert "[reload]" in (persisted_fail["error"] or "")
+    assert "falha ao recarregar modelo" in (persisted_fail["error"] or "")
+
+
+def test_dashboard_flowcharts_and_diff_banner():
+    """C3: GET / inclui os 3 fluxogramas SVG inline, nos da pipeline, diff banner e no-store."""
+    client = TestClient(create_app())
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]
+
+    html = res.text
+    for expected_id in (
+        "svg-arch-flow",
+        "svg-docker-flow",
+        "svg-pipeline-flow",
+        "flow-node-extract",
+        "flow-node-preprocess",
+        "flow-node-experiments",
+        "flow-node-train_champion",
+        "flow-node-interpretability",
+        "flow-node-reload",
+        "pipeline-diff-banner",
+    ):
+        assert expected_id in html, f"Elemento esperado ausente no HTML: {expected_id}"
+
+    assert 'cache: "no-store"' in html
     assert "http://" not in html
     assert "https://" not in html
